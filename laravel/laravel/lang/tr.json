@@ -1,5 +1,16 @@
 {
     "The selected company is invalid.": "Seçilen şirket geçersiz.",
     "You cannot suspend your own account.": "Kendi hesabınızı askıya alamazsınız.",
-    "This account is suspended.": "Bu hesap askıya alınmış."
+    "This account is suspended.": "Bu hesap askıya alınmış.",
+    "If an account exists for this email address, we have sent a password reset link.": "Bu e-posta adresine ait bir hesap varsa şifre sıfırlama bağlantısı gönderdik.",
+    "Reset your password": "Şifrenizi sıfırlayın",
+    "You are receiving this email because we received a password reset request for your account.": "Hesabınız için bir şifre sıfırlama talebi aldığımız için bu e-postayı alıyorsunuz.",
+    "Reset Password": "Şifreyi sıfırla",
+    "This password reset link will expire in :count minutes.": "Bu şifre sıfırlama bağlantısı :count dakika sonra geçerliliğini yitirecek.",
+    "If you did not request a password reset, no further action is required.": "Şifre sıfırlama talebinde bulunmadıysanız herhangi bir işlem yapmanız gerekmez.",
+    "passwords.sent": "Şifre sıfırlama bağlantısı gönderildi.",
+    "passwords.reset": "Şifreniz sıfırlandı.",
+    "passwords.user": "Bu şifre sıfırlama bağlantısı geçersiz veya süresi dolmuş.",
+    "passwords.token": "Bu şifre sıfırlama bağlantısı geçersiz veya süresi dolmuş.",
+    "passwords.throttled": "Lütfen tekrar denemeden önce bekleyin."
 }

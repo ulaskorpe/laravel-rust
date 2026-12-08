@@ -16,6 +16,7 @@ class CustomerResource extends JsonResource
             'id' => $this->id,
             'name' => $this->name,
             'suspended' => $this->suspended?->toJSON(),
+            'created_at' => $this->created_at?->toJSON(),
             'companies_count' => $this->companies_count,
             'users_count' => $this->users_count,
         ];

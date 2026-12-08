@@ -52,7 +52,21 @@
         "sessionExpired": "Oturum süresi doldu. Sayfayı yenileyip tekrar deneyin.",
         "accessDenied": "Erişim reddedildi",
         "accessMessage": "Gerekli izinlere sahip değilsiniz. Lütfen yöneticilerle iletişime geçin.",
-        "backToLogin": "Girişe dön"
+        "backToLogin": "Girişe dön",
+        "forgotPassword": "Şifremi unuttum",
+        "forgotTitle": "Şifrenizi mi unuttunuz?",
+        "forgotText": "E-posta adresinizi girin, şifrenizi sıfırlamanız için size bir bağlantı gönderelim.",
+        "sendResetLink": "Sıfırlama bağlantısı gönder",
+        "backToLoginLink": "Girişe dön",
+        "resetTitle": "Yeni şifre belirleyin",
+        "resetText": "Hesabınız için yeni bir şifre seçin.",
+        "newPassword": "Yeni şifre",
+        "confirmPassword": "Şifre tekrarı",
+        "resetPassword": "Şifreyi sıfırla",
+        "goToLogin": "Girişe git",
+        "tooManyRequests": "Çok fazla deneme. Lütfen bir dakika sonra tekrar deneyin.",
+        "invalidResetLink": "Bu şifre sıfırlama bağlantısı geçersiz veya süresi dolmuş.",
+        "passwordResetDone": "Şifreniz sıfırlandı. Şimdi giriş yapabilirsiniz."
     },
     "actions": {
         "new": "Yeni",
@@ -64,7 +78,8 @@
         "cancel": "Vazgeç",
         "filter": "Filtrele",
         "addNew": "Yeni ekle",
-        "remove": "Kaldır"
+        "remove": "Kaldır",
+        "back": "Geri"
     },
     "fields": {
         "name": "Ad",
@@ -81,10 +96,21 @@
         "allCompanies": "Tüm şirketler",
         "allRoles": "Tüm roller",
         "actions": "İşlemler",
-        "status": "Durum"
+        "status": "Durum",
+        "createdAt": "Oluşturulma",
+        "emailVerifiedAt": "E-posta doğrulaması",
+        "notVerified": "Doğrulanmadı",
+        "avatar": "Fotoğraf",
+        "noAvatar": "Fotoğraf yok",
+        "suspendedSince": "Askıya alınma",
+        "account": "Hesap",
+        "accountStatus": "Hesap durumu",
+        "lastSaved": "Değişiklikler kaydedildi"
     },
     "status": {
-        "suspended": "Askıda"
+        "suspended": "Askıda",
+        "active": "Aktif",
+        "notSuspended": "Askıda değil"
     },
     "customers": {
         "title": "Müşteriler",
@@ -93,7 +119,8 @@
         "empty": "Müşteri bulunamadı.",
         "saved": "Müşteri kaydedildi.",
         "suspended": "Müşteri askıya alındı.",
-        "unsuspended": "Müşteri askıdan çıkarıldı."
+        "unsuspended": "Müşteri askıdan çıkarıldı.",
+        "readOnly": "Müşteri bilgilerini yalnızca süper yönetici düzenleyebilir."
     },
     "companies": {
         "title": "Şirketler",
@@ -102,7 +129,8 @@
         "empty": "Şirket bulunamadı.",
         "saved": "Şirket kaydedildi.",
         "suspended": "Şirket askıya alındı.",
-        "unsuspended": "Şirket askıdan çıkarıldı."
+        "unsuspended": "Şirket askıdan çıkarıldı.",
+        "customerInfo": "Bu şirketin bağlı olduğu müşteri."
     },
     "users": {
         "title": "Kullanıcılar",
@@ -112,7 +140,13 @@
         "saved": "Kullanıcı kaydedildi.",
         "suspended": "Kullanıcı askıya alındı.",
         "unsuspended": "Kullanıcı askıdan çıkarıldı.",
-        "passwordHint": "Mevcut şifreyi korumak için boş bırakın."
+        "passwordHint": "Mevcut şifreyi korumak için boş bırakın.",
+        "statusInfo": "Hesap, kendisi, şirketi veya müşterisi askıdayken giriş yapamaz.",
+        "suspendedViaParent": "Bu hesap şirketi veya müşterisi üzerinden askıda. Askıyı oradan kaldırın.",
+        "viewCompany": "Şirketi aç",
+        "viewCustomer": "Müşteriyi aç",
+        "noCompany": "Bu hesabın şirketi yok.",
+        "settingsInfo": "Kullanıcının kendi hesabı için seçtiği ayarlar."
     },
     "confirm": {
         "header": "Onay",
@@ -121,7 +155,8 @@
     },
     "errors": {
         "load": "Kayıtlar yüklenemedi.",
-        "save": "Kayıt kaydedilemedi."
+        "save": "Kayıt kaydedilemedi.",
+        "notFound": "Kayıt bulunamadı."
     },
     "prime": {
         "accept": "Evet",
@@ -166,5 +201,14 @@
     },
     "footer": {
         "by": "SAKAI —"
+    },
+    "tabs": {
+        "general": "Genel",
+        "company": "Şirket ve müşteri",
+        "settings": "Ayarlar",
+        "status": "Durum",
+        "users": "Kullanıcılar",
+        "customer": "Müşteri",
+        "companies": "Şirketler"
     }
 }

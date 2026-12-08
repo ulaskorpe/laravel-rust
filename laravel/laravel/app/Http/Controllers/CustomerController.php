@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\CustomerRequest;
-use App\Http\Requests\DirectoryFilterRequest;
+use App\Http\Requests\ListFilterRequest;
+use App\Http\Resources\CompanyResource;
 use App\Http\Resources\CustomerResource;
+use App\Http\Resources\UserResource;
 use App\Models\Customer;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -14,7 +16,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class CustomerController extends Controller
 {
-    public function index(DirectoryFilterRequest $request): AnonymousResourceCollection
+    public function index(ListFilterRequest $request): AnonymousResourceCollection
     {
         $actor = $this->actor($request);
 
@@ -25,6 +27,47 @@ class CustomerController extends Controller
             ->paginate($request->perPage());
 
         return CustomerResource::collection($customers);
+    }
+
+    public function show(Request $request, Customer $customer): CustomerResource
+    {
+        $this->ensureVisible($this->actor($request), $customer);
+        $customer->loadCount(['companies', 'users']);
+
+        return new CustomerResource($customer);
+    }
+
+    public function companies(ListFilterRequest $request, Customer $customer): AnonymousResourceCollection
+    {
+        $actor = $this->actor($request);
+        $this->ensureVisible($actor, $customer);
+
+        $companies = $actor->visibleCompanies()
+            ->where('customer_id', $customer->id)
+            ->with('customer:id,name,suspended')
+            ->withCount('users')
+            ->when($request->searchTerm(), fn (Builder $query, string $search) => $query->where('name', 'like', "%{$search}%"))
+            ->orderBy('name')
+            ->paginate($request->perPage());
+
+        return CompanyResource::collection($companies);
+    }
+
+    public function users(ListFilterRequest $request, Customer $customer): AnonymousResourceCollection
+    {
+        $actor = $this->actor($request);
+        $this->ensureVisible($actor, $customer);
+
+        $users = $actor->visibleUsers()
+            ->with(['company.customer:id,name', 'roles:id,name'])
+            ->whereHas('company', fn (Builder $company) => $company->where('customer_id', $customer->id))
+            ->when($request->filled('company_id'), fn (Builder $query) => $query->where('company_id', $request->integer('company_id')))
+            ->when($request->filled('role'), fn (Builder $query) => $query->role($request->string('role')->toString()))
+            ->when($request->searchTerm(), fn (Builder $query, string $search) => $query->matching($search))
+            ->orderBy('name')
+            ->paginate($request->perPage());
+
+        return UserResource::collection($users);
     }
 
     public function store(CustomerRequest $request): JsonResponse

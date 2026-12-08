@@ -5,6 +5,7 @@ namespace App\Models;
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\Role;
 use App\Models\Concerns\Suspendable;
+use App\Notifications\ResetPasswordNotification;
 use App\Observers\UserObserver;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -55,6 +56,27 @@ class User extends Authenticatable
     public function setting(): HasOne
     {
         return $this->hasOne(UserSetting::class);
+    }
+
+    /**
+     * Match the name or e-mail address; the term is already escaped for LIKE.
+     *
+     * @param  Builder<User>  $query
+     */
+    public function scopeMatching(Builder $query, string $search): void
+    {
+        $query->where(function (Builder $inner) use ($search) {
+            $inner->where('name', 'like', "%{$search}%")
+                ->orWhere('email', 'like', "%{$search}%");
+        });
+    }
+
+    /**
+     * The reset mail is queued (Redis) instead of sent inside the request.
+     */
+    public function sendPasswordResetNotification(#[\SensitiveParameter] $token): void
+    {
+        $this->notify(new ResetPasswordNotification($token));
     }
 
     /**

@@ -2,9 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\DirectoryFilterRequest;
+use App\Http\Requests\ListFilterRequest;
 use App\Http\Requests\UserRequest;
-use App\Http\Resources\DirectoryUserResource;
+use App\Http\Resources\UserDetailResource;
+use App\Http\Resources\UserResource;
 use App\Models\Company;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -15,7 +16,7 @@ use Illuminate\Validation\ValidationException;
 
 class UserController extends Controller
 {
-    public function index(DirectoryFilterRequest $request): AnonymousResourceCollection
+    public function index(ListFilterRequest $request): AnonymousResourceCollection
     {
         $actor = $this->actor($request);
         $companyId = $this->allowedCompanyId($actor, $request);
@@ -27,16 +28,18 @@ class UserController extends Controller
                 $query->whereHas('company', fn (Builder $company) => $company->where('customer_id', $request->integer('customer_id')));
             })
             ->when($request->filled('role'), fn (Builder $query) => $query->role($request->string('role')->toString()))
-            ->when($request->searchTerm(), function (Builder $query, string $search) {
-                $query->where(function (Builder $inner) use ($search) {
-                    $inner->where('name', 'like', "%{$search}%")
-                        ->orWhere('email', 'like', "%{$search}%");
-                });
-            })
+            ->when($request->searchTerm(), fn (Builder $query, string $search) => $query->matching($search))
             ->orderBy('name')
             ->paginate($request->perPage());
 
-        return DirectoryUserResource::collection($users);
+        return UserResource::collection($users);
+    }
+
+    public function show(Request $request, User $user): UserDetailResource
+    {
+        $this->ensureVisible($this->actor($request), $user);
+
+        return new UserDetailResource($user->load(['company.customer', 'roles:id,name', 'setting']));
     }
 
     public function store(UserRequest $request): JsonResponse
@@ -52,10 +55,10 @@ class UserController extends Controller
         ]);
         $user->syncRoles([$request->string('role')->toString()]);
 
-        return (new DirectoryUserResource($this->present($user)))->response()->setStatusCode(201);
+        return (new UserResource($this->present($user)))->response()->setStatusCode(201);
     }
 
-    public function update(UserRequest $request, User $user): DirectoryUserResource
+    public function update(UserRequest $request, User $user): UserResource
     {
         $actor = $this->actor($request);
         $this->ensureVisible($actor, $user);
@@ -74,10 +77,10 @@ class UserController extends Controller
         $user->update($attributes);
         $user->syncRoles([$request->string('role')->toString()]);
 
-        return new DirectoryUserResource($this->present($user));
+        return new UserResource($this->present($user));
     }
 
-    public function suspend(Request $request, User $user): DirectoryUserResource
+    public function suspend(Request $request, User $user): UserResource
     {
         $actor = $this->actor($request);
         $this->ensureVisible($actor, $user);
@@ -90,16 +93,16 @@ class UserController extends Controller
 
         $user->suspend();
 
-        return new DirectoryUserResource($this->present($user));
+        return new UserResource($this->present($user));
     }
 
-    public function unsuspend(Request $request, User $user): DirectoryUserResource
+    public function unsuspend(Request $request, User $user): UserResource
     {
         $actor = $this->actor($request);
         $this->ensureVisible($actor, $user);
         $user->unsuspend();
 
-        return new DirectoryUserResource($this->present($user));
+        return new UserResource($this->present($user));
     }
 
     private function actor(Request $request): User
@@ -110,7 +113,7 @@ class UserController extends Controller
         return $user->loadMissing('company');
     }
 
-    private function allowedCompanyId(User $actor, DirectoryFilterRequest $request): ?int
+    private function allowedCompanyId(User $actor, ListFilterRequest $request): ?int
     {
         if (! $request->filled('company_id')) {
             return null;

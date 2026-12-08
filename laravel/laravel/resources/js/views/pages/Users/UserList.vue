@@ -1,31 +1,36 @@
 <script setup>
 import { isSuperAdmin, useAuth } from '@/auth';
+import { useSuspension } from '@/composables/useSuspension';
+import { usePagedList } from '@/composables/usePagedList';
 import { apiGet, apiSend } from '@/http';
-import { useConfirm } from 'primevue/useconfirm';
 import { useToast } from 'primevue/usetoast';
 import { computed, onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 const { user } = useAuth();
 const { t } = useI18n();
-const confirm = useConfirm();
 const toast = useToast();
 const superAdmin = computed(() => isSuperAdmin(user.value));
 
-const rows = ref([]);
-const total = ref(0);
-const loading = ref(false);
-const error = ref('');
-const page = ref(1);
 const search = ref('');
 const customerId = ref(null);
 const companyId = ref(null);
 const role = ref(null);
 const customers = ref([]);
 const companies = ref([]);
+const { rows, total, loading, error, first, perPage, load, apply, onPage } = usePagedList(
+    () => '/api/users',
+    () => ({
+        search: search.value,
+        customer_id: superAdmin.value ? customerId.value : null,
+        company_id: companyId.value,
+        role: role.value
+    })
+);
+const { confirmSuspension } = useSuspension('users', load, (message) => (error.value = message));
+
 const dialog = ref(false);
 const saving = ref(false);
-const editingId = ref(null);
 const fieldErrors = ref({});
 const form = ref(emptyForm());
 
@@ -34,7 +39,7 @@ const roles = computed(() => [
     { label: t('roles.user'), value: 'user' }
 ]);
 
-const dialogTitle = computed(() => (editingId.value ? t('users.edit') : t('users.create')));
+const filterCompanies = computed(() => companies.value.filter((company) => !superAdmin.value || !customerId.value || company.customer?.id === customerId.value));
 
 const formCompanies = computed(() => {
     if (!superAdmin.value || !form.value.customer_id) {
@@ -45,14 +50,7 @@ const formCompanies = computed(() => {
 });
 
 function emptyForm() {
-    return {
-        name: '',
-        email: '',
-        password: '',
-        customer_id: null,
-        company_id: null,
-        role: 'user'
-    };
+    return { name: '', email: '', password: '', customer_id: null, company_id: null, role: 'user' };
 }
 
 function roleLabel(names) {
@@ -73,60 +71,13 @@ async function loadCompanies() {
     companies.value = payload.data;
 }
 
-async function load() {
-    loading.value = true;
-    error.value = '';
-
-    try {
-        const payload = await apiGet('/api/users', {
-            page: page.value,
-            per_page: 15,
-            search: search.value,
-            customer_id: superAdmin.value ? customerId.value : null,
-            company_id: companyId.value,
-            role: role.value
-        });
-        rows.value = payload.data;
-        total.value = payload.meta.total;
-    } catch {
-        error.value = t('errors.load');
-    } finally {
-        loading.value = false;
-    }
-}
-
-function apply() {
-    page.value = 1;
-    load();
-}
-
-async function onCustomerChange() {
+function onCustomerChange() {
     companyId.value = null;
     apply();
 }
 
-function onPage(event) {
-    page.value = event.page + 1;
-    load();
-}
-
 function openCreate() {
-    editingId.value = null;
     form.value = { ...emptyForm(), customer_id: customerId.value, company_id: companyId.value };
-    fieldErrors.value = {};
-    dialog.value = true;
-}
-
-function openEdit(row) {
-    editingId.value = row.id;
-    form.value = {
-        name: row.name,
-        email: row.email,
-        password: '',
-        customer_id: row.customer?.id ?? null,
-        company_id: row.company?.id ?? null,
-        role: row.roles?.[0] === 'admin' ? 'admin' : 'user'
-    };
     fieldErrors.value = {};
     dialog.value = true;
 }
@@ -141,24 +92,14 @@ async function save() {
     saving.value = true;
     fieldErrors.value = {};
 
-    const payload = {
-        name: form.value.name,
-        email: form.value.email,
-        company_id: form.value.company_id,
-        role: form.value.role
-    };
-
-    if (!editingId.value || form.value.password) {
-        payload.password = form.value.password;
-    }
-
     try {
-        if (editingId.value) {
-            await apiSend(`/api/users/${editingId.value}`, 'PUT', payload);
-        } else {
-            await apiSend('/api/users', 'POST', payload);
-        }
-
+        await apiSend('/api/users', 'POST', {
+            name: form.value.name,
+            email: form.value.email,
+            password: form.value.password,
+            company_id: form.value.company_id,
+            role: form.value.role
+        });
         dialog.value = false;
         toast.add({ severity: 'success', summary: t('users.saved'), life: 3000 });
         await load();
@@ -167,31 +108,6 @@ async function save() {
         error.value = exception.message || t('errors.save');
     } finally {
         saving.value = false;
-    }
-}
-
-function confirmSuspension(row) {
-    const suspended = Boolean(row.suspended);
-
-    confirm.require({
-        message: t(suspended ? 'confirm.unsuspend' : 'confirm.suspend', { name: row.name }),
-        header: t('confirm.header'),
-        icon: 'pi pi-exclamation-triangle',
-        acceptLabel: t(suspended ? 'actions.unsuspend' : 'actions.suspend'),
-        rejectLabel: t('actions.cancel'),
-        accept: () => toggleSuspension(row)
-    });
-}
-
-async function toggleSuspension(row) {
-    const suspended = Boolean(row.suspended);
-
-    try {
-        await apiSend(`/api/users/${row.id}/${suspended ? 'unsuspend' : 'suspend'}`, 'POST');
-        toast.add({ severity: 'success', summary: t(suspended ? 'users.unsuspended' : 'users.suspended'), life: 3000 });
-        await load();
-    } catch (exception) {
-        error.value = exception.message || t('errors.save');
     }
 }
 
@@ -209,37 +125,17 @@ onMounted(async () => {
             <Button :label="t('actions.new')" icon="pi pi-plus" @click="openCreate" />
         </div>
         <form class="flex flex-wrap gap-3 mb-4" @submit.prevent="apply">
-            <Select
-                v-if="superAdmin"
-                v-model="customerId"
-                :options="customers"
-                optionLabel="name"
-                optionValue="id"
-                :placeholder="t('fields.allCustomers')"
-                showClear
-                filter
-                class="w-full md:w-56"
-                @change="onCustomerChange"
-            />
-            <Select
-                v-model="companyId"
-                :options="companies.filter((company) => !superAdmin || !customerId || company.customer?.id === customerId)"
-                optionLabel="name"
-                optionValue="id"
-                :placeholder="t('fields.allCompanies')"
-                showClear
-                filter
-                class="w-full md:w-56"
-            />
+            <Select v-if="superAdmin" v-model="customerId" :options="customers" optionLabel="name" optionValue="id" :placeholder="t('fields.allCustomers')" showClear filter class="w-full md:w-56" @change="onCustomerChange" />
+            <Select v-model="companyId" :options="filterCompanies" optionLabel="name" optionValue="id" :placeholder="t('fields.allCompanies')" showClear filter class="w-full md:w-56" />
             <Select v-model="role" :options="roles" optionLabel="label" optionValue="value" :placeholder="t('fields.allRoles')" showClear class="w-full md:w-44" />
             <InputText v-model="search" :placeholder="t('fields.searchNameOrEmail')" class="w-full md:w-72" />
             <Button type="submit" :label="t('actions.filter')" icon="pi pi-search" />
         </form>
         <p v-if="error" class="mb-4 text-red-500">{{ error }}</p>
-        <DataTable :value="rows" lazy paginator :rows="15" :totalRecords="total" :loading="loading" dataKey="id" @page="onPage">
+        <DataTable :value="rows" lazy paginator :first="first" :rows="perPage" :totalRecords="total" :loading="loading" dataKey="id" @page="onPage">
             <Column :header="t('fields.name')">
                 <template #body="{ data }">
-                    <span>{{ data.name }}</span>
+                    <router-link :to="{ name: 'users.edit', params: { id: data.id } }" class="font-medium hover:underline">{{ data.name }}</router-link>
                     <Tag v-if="data.suspended" class="ml-2" :value="t('status.suspended')" severity="danger" />
                 </template>
             </Column>
@@ -255,7 +151,9 @@ onMounted(async () => {
             </Column>
             <Column :header="t('fields.actions')" style="width: 8rem">
                 <template #body="{ data }">
-                    <Button icon="pi pi-pencil" text rounded @click="openEdit(data)" />
+                    <router-link :to="{ name: 'users.edit', params: { id: data.id } }">
+                        <Button icon="pi pi-pencil" text rounded as="span" />
+                    </router-link>
                     <Button :icon="data.suspended ? 'pi pi-lock-open' : 'pi pi-ban'" text rounded :severity="data.suspended ? 'success' : 'danger'" @click="confirmSuspension(data)" />
                 </template>
             </Column>
@@ -263,7 +161,7 @@ onMounted(async () => {
         </DataTable>
     </div>
 
-    <Dialog v-model:visible="dialog" modal :header="dialogTitle" class="w-full md:w-[32rem]">
+    <Dialog v-model:visible="dialog" modal :header="t('users.create')" class="w-full md:w-[32rem]">
         <form class="flex flex-col gap-4" @submit.prevent="save">
             <div class="flex flex-col gap-2">
                 <label for="user-name">{{ t('fields.name') }}</label>
@@ -277,8 +175,7 @@ onMounted(async () => {
             </div>
             <div class="flex flex-col gap-2">
                 <label for="user-password">{{ t('fields.password') }}</label>
-                <Password id="user-password" v-model="form.password" :feedback="false" toggleMask fluid :inputProps="{ autocomplete: 'new-password' }" :required="!editingId" />
-                <small v-if="editingId" class="text-muted-color">{{ t('users.passwordHint') }}</small>
+                <Password inputId="user-password" v-model="form.password" :feedback="false" toggleMask fluid :inputProps="{ autocomplete: 'new-password' }" required />
                 <small v-if="fieldErrors.password" class="text-red-500">{{ fieldErrors.password[0] }}</small>
             </div>
             <div v-if="superAdmin" class="flex flex-col gap-2">

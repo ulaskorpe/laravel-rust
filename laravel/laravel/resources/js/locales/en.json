@@ -52,7 +52,21 @@
         "sessionExpired": "Session expired. Refresh the page and try again.",
         "accessDenied": "Access Denied",
         "accessMessage": "You do not have the necessary permissions. Please contact admins.",
-        "backToLogin": "Back to login"
+        "backToLogin": "Back to login",
+        "forgotPassword": "Forgot password?",
+        "forgotTitle": "Forgot your password?",
+        "forgotText": "Enter your email address and we will send you a link to reset your password.",
+        "sendResetLink": "Send reset link",
+        "backToLoginLink": "Back to login",
+        "resetTitle": "Set a new password",
+        "resetText": "Choose a new password for your account.",
+        "newPassword": "New password",
+        "confirmPassword": "Confirm password",
+        "resetPassword": "Reset password",
+        "goToLogin": "Go to login",
+        "tooManyRequests": "Too many attempts. Please try again in a minute.",
+        "invalidResetLink": "This password reset link is invalid or has expired.",
+        "passwordResetDone": "Your password has been reset. You can now sign in."
     },
     "actions": {
         "new": "New",
@@ -64,7 +78,8 @@
         "cancel": "Cancel",
         "filter": "Filter",
         "addNew": "Add New",
-        "remove": "Remove"
+        "remove": "Remove",
+        "back": "Back"
     },
     "fields": {
         "name": "Name",
@@ -81,10 +96,21 @@
         "allCompanies": "All companies",
         "allRoles": "All roles",
         "actions": "Actions",
-        "status": "Status"
+        "status": "Status",
+        "createdAt": "Created",
+        "emailVerifiedAt": "Email verified",
+        "notVerified": "Not verified",
+        "avatar": "Photo",
+        "noAvatar": "No photo",
+        "suspendedSince": "Suspended since",
+        "account": "Account",
+        "accountStatus": "Account status",
+        "lastSaved": "Changes saved"
     },
     "status": {
-        "suspended": "Suspended"
+        "suspended": "Suspended",
+        "active": "Active",
+        "notSuspended": "Not suspended"
     },
     "customers": {
         "title": "Customers",
@@ -93,7 +119,8 @@
         "empty": "No customers found.",
         "saved": "Customer saved.",
         "suspended": "Customer suspended.",
-        "unsuspended": "Customer unsuspended."
+        "unsuspended": "Customer unsuspended.",
+        "readOnly": "Only a super admin can edit customer details."
     },
     "companies": {
         "title": "Companies",
@@ -102,7 +129,8 @@
         "empty": "No companies found.",
         "saved": "Company saved.",
         "suspended": "Company suspended.",
-        "unsuspended": "Company unsuspended."
+        "unsuspended": "Company unsuspended.",
+        "customerInfo": "The customer this company belongs to."
     },
     "users": {
         "title": "Users",
@@ -112,7 +140,13 @@
         "saved": "User saved.",
         "suspended": "User suspended.",
         "unsuspended": "User unsuspended.",
-        "passwordHint": "Leave blank to keep the current password."
+        "passwordHint": "Leave blank to keep the current password.",
+        "statusInfo": "An account cannot sign in while it, its company or its customer is suspended.",
+        "suspendedViaParent": "This account is suspended through its company or customer. Unsuspend it there.",
+        "viewCompany": "Open company",
+        "viewCustomer": "Open customer",
+        "noCompany": "This account has no company.",
+        "settingsInfo": "Settings the user chose for their own account."
     },
     "confirm": {
         "header": "Confirm",
@@ -121,7 +155,8 @@
     },
     "errors": {
         "load": "Could not load records.",
-        "save": "Could not save the record."
+        "save": "Could not save the record.",
+        "notFound": "Record not found."
     },
     "prime": {
         "accept": "Yes",
@@ -166,5 +201,14 @@
     },
     "footer": {
         "by": "SAKAI by"
+    },
+    "tabs": {
+        "general": "General",
+        "company": "Company & customer",
+        "settings": "Settings",
+        "status": "Status",
+        "users": "Users",
+        "customer": "Customer",
+        "companies": "Companies"
     }
 }

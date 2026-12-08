@@ -17,18 +17,36 @@ const router = createRouter({
                 },
                 {
                     path: '/customers',
-                    name: 'customers',
-                    component: () => import('@/views/directory/Customers.vue')
+                    name: 'customers.index',
+                    component: () => import('@/views/pages/Customers/CustomerList.vue')
+                },
+                {
+                    path: '/customers/:id(\\d+)/edit',
+                    name: 'customers.edit',
+                    props: true,
+                    component: () => import('@/views/pages/Customers/CustomerUpdate.vue')
                 },
                 {
                     path: '/companies',
-                    name: 'companies',
-                    component: () => import('@/views/directory/Companies.vue')
+                    name: 'companies.index',
+                    component: () => import('@/views/pages/Companies/CompanyList.vue')
+                },
+                {
+                    path: '/companies/:id(\\d+)/edit',
+                    name: 'companies.edit',
+                    props: true,
+                    component: () => import('@/views/pages/Companies/CompanyUpdate.vue')
                 },
                 {
                     path: '/users',
-                    name: 'users',
-                    component: () => import('@/views/directory/Users.vue')
+                    name: 'users.index',
+                    component: () => import('@/views/pages/Users/UserList.vue')
+                },
+                {
+                    path: '/users/:id(\\d+)/edit',
+                    name: 'users.edit',
+                    props: true,
+                    component: () => import('@/views/pages/Users/UserUpdate.vue')
                 },
                 {
                     path: '/profile',
@@ -159,6 +177,17 @@ const router = createRouter({
             component: () => import('@/views/pages/auth/Login.vue')
         },
         {
+            path: '/auth/forgot-password',
+            name: 'forgotPassword',
+            component: () => import('@/views/pages/auth/ForgotPassword.vue')
+        },
+        {
+            path: '/auth/reset-password/:token',
+            name: 'resetPassword',
+            props: true,
+            component: () => import('@/views/pages/auth/ResetPassword.vue')
+        },
+        {
             path: '/auth/access',
             name: 'accessDenied',
             component: () => import('@/views/pages/auth/Access.vue')
@@ -167,6 +196,10 @@ const router = createRouter({
             path: '/auth/error',
             name: 'error',
             component: () => import('@/views/pages/auth/Error.vue')
+        },
+        {
+            path: '/:pathMatch(.*)*',
+            redirect: { name: 'notfound' }
         }
     ]
 });
@@ -183,7 +216,7 @@ router.beforeEach(async (to) => {
     const { ensureUser } = useAuth();
     const account = await ensureUser();
 
-    if (to.name === 'login') {
+    if (to.name === 'login' || to.name === 'forgotPassword') {
         if (!account) {
             return true;
         }
@@ -208,7 +241,7 @@ router.beforeEach(async (to) => {
     }
 
     if (to.meta.requiresSuperAdmin && !isSuperAdmin(account)) {
-        return { name: 'companies' };
+        return { name: 'companies.index' };
     }
 
     return true;

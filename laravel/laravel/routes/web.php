@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\ProfileController;
@@ -11,6 +12,14 @@ use Illuminate\Support\Facades\Route;
 Route::post('/api/login', [AuthenticatedSessionController::class, 'store'])
     ->middleware('guest')
     ->name('login.store');
+
+Route::post('/api/forgot-password', [PasswordResetController::class, 'sendLink'])
+    ->middleware(['guest', 'throttle:5,1'])
+    ->name('password.email');
+
+Route::post('/api/reset-password', [PasswordResetController::class, 'reset'])
+    ->middleware(['guest', 'throttle:10,1'])
+    ->name('password.update');
 
 Route::post('/api/logout', [AuthenticatedSessionController::class, 'destroy'])
     ->middleware('auth')
@@ -34,15 +43,21 @@ Route::middleware(['auth', 'role:super-admin'])->group(function () {
 
 Route::middleware(['auth', 'role:super-admin|admin'])->group(function () {
     Route::get('/api/customers', [CustomerController::class, 'index'])->name('customers.index');
+    Route::get('/api/customers/{customer}', [CustomerController::class, 'show'])->name('customers.show');
+    Route::get('/api/customers/{customer}/companies', [CustomerController::class, 'companies'])->name('customers.companies');
+    Route::get('/api/customers/{customer}/users', [CustomerController::class, 'users'])->name('customers.users');
     Route::post('/api/customers/{customer}/suspend', [CustomerController::class, 'suspend'])->name('customers.suspend');
     Route::post('/api/customers/{customer}/unsuspend', [CustomerController::class, 'unsuspend'])->name('customers.unsuspend');
     Route::get('/api/companies', [CompanyController::class, 'index'])->name('companies.index');
     Route::post('/api/companies', [CompanyController::class, 'store'])->name('companies.store');
+    Route::get('/api/companies/{company}', [CompanyController::class, 'show'])->name('companies.show');
+    Route::get('/api/companies/{company}/users', [CompanyController::class, 'users'])->name('companies.users');
     Route::put('/api/companies/{company}', [CompanyController::class, 'update'])->name('companies.update');
     Route::post('/api/companies/{company}/suspend', [CompanyController::class, 'suspend'])->name('companies.suspend');
     Route::post('/api/companies/{company}/unsuspend', [CompanyController::class, 'unsuspend'])->name('companies.unsuspend');
     Route::get('/api/users', [UserController::class, 'index'])->name('users.index');
     Route::post('/api/users', [UserController::class, 'store'])->name('users.store');
+    Route::get('/api/users/{user}', [UserController::class, 'show'])->name('users.show');
     Route::put('/api/users/{user}', [UserController::class, 'update'])->name('users.update');
     Route::post('/api/users/{user}/suspend', [UserController::class, 'suspend'])->name('users.suspend');
     Route::post('/api/users/{user}/unsuspend', [UserController::class, 'unsuspend'])->name('users.unsuspend');
@@ -51,6 +66,14 @@ Route::middleware(['auth', 'role:super-admin|admin'])->group(function () {
 Route::view('/auth/login', 'app')
     ->middleware('guest')
     ->name('login');
+
+Route::view('/auth/forgot-password', 'app')
+    ->middleware('guest')
+    ->name('password.request');
+
+Route::view('/auth/reset-password/{token}', 'app')
+    ->middleware('guest')
+    ->name('password.reset');
 
 Route::view('/auth/access', 'app')->name('access');
 Route::view('/auth/error', 'app')->name('error');
