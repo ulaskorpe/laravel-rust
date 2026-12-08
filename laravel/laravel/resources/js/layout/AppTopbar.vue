@@ -1,12 +1,24 @@
 <script setup>
+import { saveAppearance } from '@/appearance';
 import { useAuth } from '@/auth';
+import LanguageSwitch from '@/components/LanguageSwitch.vue';
+import NotificationsMenu from '@/components/NotificationsMenu.vue';
+import UserMenu from '@/components/UserMenu.vue';
 import { useLayout } from '@/layout/composables/layout';
+import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import AppConfigurator from './AppConfigurator.vue';
+
+const { t } = useI18n();
 
 const { toggleMenu, toggleDarkMode, isDarkTheme } = useLayout();
 const { logout } = useAuth();
 const router = useRouter();
+
+function onDarkMode() {
+    toggleDarkMode();
+    saveAppearance();
+}
 
 async function signOut() {
     await logout();
@@ -45,7 +57,7 @@ async function signOut() {
 
         <div class="layout-topbar-actions">
             <div class="layout-config-menu">
-                <button type="button" class="layout-topbar-action" @click="toggleDarkMode">
+                <button type="button" class="layout-topbar-action" @click="onDarkMode">
                     <i :class="['pi', { 'pi-moon': isDarkTheme, 'pi-sun': !isDarkTheme }]"></i>
                 </button>
                 <div class="relative">
@@ -68,18 +80,13 @@ async function signOut() {
             </button>
 
             <div class="layout-topbar-menu hidden lg:block">
-                <div class="layout-topbar-menu-content">
-                    <button type="button" class="layout-topbar-action">
-                        <i class="pi pi-calendar"></i>
-                        <span>Calendar</span>
-                    </button>
-                    <button type="button" class="layout-topbar-action">
-                        <i class="pi pi-inbox"></i>
-                        <span>Messages</span>
-                    </button>
+                <div class="layout-topbar-menu-content items-center">
+                    <NotificationsMenu />
+                    <UserMenu />
+                    <LanguageSwitch />
                     <button type="button" class="layout-topbar-action" @click="signOut">
                         <i class="pi pi-sign-out"></i>
-                        <span>Logout</span>
+                        <span>{{ t('topbar.logout') }}</span>
                     </button>
                 </div>
             </div>

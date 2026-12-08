@@ -4,21 +4,28 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\Role;
+use App\Models\Concerns\Suspendable;
+use App\Observers\UserObserver;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Attributes\ObservedBy;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['company_id', 'name', 'email', 'password'])]
 #[Hidden(['password', 'remember_token'])]
+#[ObservedBy([UserObserver::class])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable;
+    use HasFactory, HasRoles, Notifiable, SoftDeletes, Suspendable;
 
     /**
      * Get the attributes that should be cast.
@@ -30,6 +37,7 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'suspended' => 'datetime',
         ];
     }
 
@@ -39,6 +47,81 @@ class User extends Authenticatable
     public function company(): BelongsTo
     {
         return $this->belongsTo(Company::class);
+    }
+
+    /**
+     * @return HasOne<UserSetting, $this>
+     */
+    public function setting(): HasOne
+    {
+        return $this->hasOne(UserSetting::class);
+    }
+
+    /**
+     * @return array{id: int, name: string, email: string, roles: array<int, string>, settings: array{appearance: array{color: string, surface: string|null, preset: string, menu_mode: string, dark_light: string}, lang: string, avatar_url: string|null}}
+     */
+    public function toSessionArray(): array
+    {
+        $setting = $this->setting()->firstOrCreate([], [
+            'appearance' => UserSetting::DEFAULT_APPEARANCE,
+            'lang' => 'en',
+        ]);
+
+        return [
+            'id' => $this->id,
+            'name' => $this->name,
+            'email' => $this->email,
+            'roles' => $this->getRoleNames()->values()->all(),
+            'settings' => $setting->toSettingsArray(),
+        ];
+    }
+
+    /**
+     * @return Builder<Customer>
+     */
+    public function visibleCustomers(): Builder
+    {
+        $query = Customer::query();
+
+        if (! $this->isSuperAdmin()) {
+            $query->whereKey($this->tenantCustomerId());
+        }
+
+        return $query;
+    }
+
+    /**
+     * @return Builder<Company>
+     */
+    public function visibleCompanies(): Builder
+    {
+        $query = Company::query();
+
+        if (! $this->isSuperAdmin()) {
+            $query->where('customer_id', $this->tenantCustomerId());
+        }
+
+        return $query;
+    }
+
+    /**
+     * @return Builder<User>
+     */
+    public function visibleUsers(): Builder
+    {
+        $query = static::query()->whereNotNull('company_id');
+
+        if (! $this->isSuperAdmin()) {
+            $customerId = $this->tenantCustomerId();
+            $query->whereHas('company', fn (Builder $company) => $company->where('customer_id', $customerId));
+        }
+
+        return $query;
+    }
+
+    public function tenantCustomerId(): int
+    {
+        return (int) ($this->company?->customer_id ?? 0);
     }
 
     /**
@@ -55,5 +138,20 @@ class User extends Authenticatable
     public function isStaff(): bool
     {
         return $this->hasAnyRole([Role::SuperAdmin, Role::Admin]);
+    }
+
+    /**
+     * The account is suspended directly, or through its company or customer.
+     */
+    public function isSuspended(): bool
+    {
+        if ($this->suspended !== null) {
+            return true;
+        }
+
+        $this->loadMissing('company.customer');
+
+        return $this->company?->suspended !== null
+            || $this->company?->customer?->suspended !== null;
     }
 }

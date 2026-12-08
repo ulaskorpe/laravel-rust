@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\Role as RoleEnum;
+use App\Models\Company;
 use App\Models\User;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -80,6 +81,31 @@ class AuthenticationTest extends TestCase
         ])->assertUnprocessable()
             ->assertJsonValidationErrors('email');
 
+        $this->assertGuest();
+    }
+
+    public function test_a_suspended_account_cannot_sign_in(): void
+    {
+        $company = Company::factory()->create();
+        $user = User::factory()->for($company)->create([
+            'email' => 'ada@example.com',
+            'password' => 'password',
+        ]);
+        $user->assignRole(Role::findByName(RoleEnum::Admin->value));
+        $company->suspend();
+
+        $this->postJson('/api/login', [
+            'email' => 'ada@example.com',
+            'password' => 'password',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('email');
+
+        $this->assertGuest();
+
+        $company->unsuspend();
+        $user->suspend();
+
+        $this->actingAs($user)->get('/')->assertRedirect(route('login'));
         $this->assertGuest();
     }
 

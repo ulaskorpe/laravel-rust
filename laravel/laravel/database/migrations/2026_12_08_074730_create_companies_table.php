@@ -15,7 +15,9 @@ return new class extends Migration
             $table->id();
             $table->foreignId('customer_id')->constrained()->cascadeOnDelete();
             $table->string('name');
+            $table->timestamp('suspended')->nullable();
             $table->timestamps();
+            $table->softDeletes();
         });
     }
 

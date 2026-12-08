@@ -1,4 +1,4 @@
-import { isStaff, useAuth } from '@/auth';
+import { isStaff, isSuperAdmin, useAuth } from '@/auth';
 import AppLayout from '@/layout/AppLayout.vue';
 import { createRouter, createWebHistory } from 'vue-router';
 
@@ -14,6 +14,31 @@ const router = createRouter({
                     path: '/',
                     name: 'dashboard',
                     component: () => import('@/views/Dashboard.vue')
+                },
+                {
+                    path: '/customers',
+                    name: 'customers',
+                    component: () => import('@/views/directory/Customers.vue')
+                },
+                {
+                    path: '/companies',
+                    name: 'companies',
+                    component: () => import('@/views/directory/Companies.vue')
+                },
+                {
+                    path: '/users',
+                    name: 'users',
+                    component: () => import('@/views/directory/Users.vue')
+                },
+                {
+                    path: '/profile',
+                    name: 'profile',
+                    component: () => import('@/views/pages/Profile.vue')
+                },
+                {
+                    path: '/settings',
+                    name: 'settings',
+                    component: () => import('@/views/pages/Settings.vue')
                 },
                 {
                     path: '/uikit/formlayout',
@@ -180,6 +205,10 @@ router.beforeEach(async (to) => {
 
     if (!isStaff(account)) {
         return { name: 'accessDenied' };
+    }
+
+    if (to.meta.requiresSuperAdmin && !isSuperAdmin(account)) {
+        return { name: 'companies' };
     }
 
     return true;

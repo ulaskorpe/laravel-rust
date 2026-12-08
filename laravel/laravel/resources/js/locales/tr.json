@@ -1,0 +1,170 @@
+{
+    "menu": {
+        "dashboard": "Panel",
+        "users": "Kullanıcılar",
+        "companies": "Şirketler",
+        "customers": "Müşteriler"
+    },
+    "topbar": {
+        "notifications": "Bildirimler",
+        "profile": "Profil",
+        "settings": "Ayarlar",
+        "logout": "Çıkış"
+    },
+    "settings": {
+        "language": "Dil",
+        "color": "Renk",
+        "surface": "Yüzey",
+        "preset": "Preset",
+        "menuMode": "Menü modu",
+        "scheme": "Görünüm",
+        "light": "Açık",
+        "dark": "Koyu",
+        "static": "Sabit",
+        "overlay": "Örtülü",
+        "defaultSurface": "Varsayılan",
+        "saved": "Ayarlar kaydedildi."
+    },
+    "profile": {
+        "changeAvatar": "Fotoğrafı değiştir",
+        "avatarSaved": "Fotoğraf kaydedildi.",
+        "nameSaved": "Ad kaydedildi.",
+        "passwordTitle": "Şifre güncelle",
+        "currentPassword": "Mevcut şifre",
+        "newPassword": "Yeni şifre",
+        "confirmPassword": "Şifre tekrarı",
+        "passwordSaved": "Şifre güncellendi."
+    },
+    "roles": {
+        "superAdmin": "Süper yönetici",
+        "admin": "Yönetici",
+        "user": "Kullanıcı"
+    },
+    "auth": {
+        "welcome": "PrimeLand'e hoş geldiniz!",
+        "continue": "Devam etmek için giriş yapın",
+        "email": "E-posta",
+        "emailPlaceholder": "E-posta adresi",
+        "password": "Şifre",
+        "remember": "Beni hatırla",
+        "signIn": "Giriş yap",
+        "failed": "Giriş başarısız.",
+        "sessionExpired": "Oturum süresi doldu. Sayfayı yenileyip tekrar deneyin.",
+        "accessDenied": "Erişim reddedildi",
+        "accessMessage": "Gerekli izinlere sahip değilsiniz. Lütfen yöneticilerle iletişime geçin.",
+        "backToLogin": "Girişe dön"
+    },
+    "actions": {
+        "new": "Yeni",
+        "edit": "Düzenle",
+        "delete": "Sil",
+        "suspend": "Askıya al",
+        "unsuspend": "Askıdan çıkar",
+        "save": "Kaydet",
+        "cancel": "Vazgeç",
+        "filter": "Filtrele",
+        "addNew": "Yeni ekle",
+        "remove": "Kaldır"
+    },
+    "fields": {
+        "name": "Ad",
+        "email": "E-posta",
+        "password": "Şifre",
+        "role": "Rol",
+        "company": "Şirket",
+        "customer": "Müşteri",
+        "companies": "Şirketler",
+        "users": "Kullanıcılar",
+        "searchName": "Ada göre ara",
+        "searchNameOrEmail": "Ad veya e-posta ara",
+        "allCustomers": "Tüm müşteriler",
+        "allCompanies": "Tüm şirketler",
+        "allRoles": "Tüm roller",
+        "actions": "İşlemler",
+        "status": "Durum"
+    },
+    "status": {
+        "suspended": "Askıda"
+    },
+    "customers": {
+        "title": "Müşteriler",
+        "create": "Yeni müşteri",
+        "edit": "Müşteriyi düzenle",
+        "empty": "Müşteri bulunamadı.",
+        "saved": "Müşteri kaydedildi.",
+        "suspended": "Müşteri askıya alındı.",
+        "unsuspended": "Müşteri askıdan çıkarıldı."
+    },
+    "companies": {
+        "title": "Şirketler",
+        "create": "Yeni şirket",
+        "edit": "Şirketi düzenle",
+        "empty": "Şirket bulunamadı.",
+        "saved": "Şirket kaydedildi.",
+        "suspended": "Şirket askıya alındı.",
+        "unsuspended": "Şirket askıdan çıkarıldı."
+    },
+    "users": {
+        "title": "Kullanıcılar",
+        "create": "Yeni kullanıcı",
+        "edit": "Kullanıcıyı düzenle",
+        "empty": "Kullanıcı bulunamadı.",
+        "saved": "Kullanıcı kaydedildi.",
+        "suspended": "Kullanıcı askıya alındı.",
+        "unsuspended": "Kullanıcı askıdan çıkarıldı.",
+        "passwordHint": "Mevcut şifreyi korumak için boş bırakın."
+    },
+    "confirm": {
+        "header": "Onay",
+        "suspend": "{name} askıya alınsın mı?",
+        "unsuspend": "{name} askıdan çıkarılsın mı?"
+    },
+    "errors": {
+        "load": "Kayıtlar yüklenemedi.",
+        "save": "Kayıt kaydedilemedi."
+    },
+    "prime": {
+        "accept": "Evet",
+        "reject": "Hayır",
+        "empty": "Sonuç bulunamadı",
+        "emptySearch": "Sonuç bulunamadı",
+        "searchMessage": "{0} sonuç bulundu"
+    },
+    "dashboard": {
+        "orders": "Siparişler",
+        "revenue": "Gelir",
+        "customers": "Müşteriler",
+        "comments": "Yorumlar",
+        "newSinceVisit": "yeni",
+        "sinceLastVisit": "son ziyaretten beri",
+        "sinceLastWeek": "geçen haftadan beri",
+        "newlyRegistered": "yeni kayıt",
+        "unread": "okunmamış",
+        "responded": "yanıtlandı",
+        "recentSales": "Son satışlar",
+        "image": "Görsel",
+        "price": "Fiyat",
+        "view": "Görüntüle",
+        "bestSelling": "En çok satan ürünler",
+        "clothing": "Giyim",
+        "accessories": "Aksesuar",
+        "office": "Ofis",
+        "revenueStream": "Gelir akışı",
+        "subscriptions": "Abonelikler",
+        "advertising": "Reklam",
+        "affiliate": "İş ortaklığı",
+        "notifications": "Bildirimler",
+        "today": "Bugün",
+        "yesterday": "Dün",
+        "lastWeek": "Geçen hafta",
+        "purchasedShirt": "{name}, {amount} karşılığında mavi bir tişört satın aldı.",
+        "withdrawal": "{amount} tutarındaki çekim talebiniz başlatıldı.",
+        "purchasedJacket": "{name}, {amount} karşılığında siyah bir ceket satın aldı.",
+        "question": "{name} ürününüz hakkında yeni bir soru gönderdi.",
+        "revenueUp": "Geliriniz {amount} arttı.",
+        "wishlist": "{count} kullanıcı ürünlerinizi favorilerine ekledi."
+    },
+    "footer": {
+        "by": "SAKAI —"
+    }
+}

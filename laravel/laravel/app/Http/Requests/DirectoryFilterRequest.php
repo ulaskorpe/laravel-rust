@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Enums\Role;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class DirectoryFilterRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        return [
+            'search' => ['nullable', 'string', 'max:100'],
+            'customer_id' => ['nullable', 'integer'],
+            'company_id' => ['nullable', 'integer'],
+            'role' => ['nullable', Rule::in([Role::Admin->value, Role::User->value])],
+            'page' => ['nullable', 'integer', 'min:1'],
+            'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
+        ];
+    }
+
+    public function perPage(): int
+    {
+        return $this->integer('per_page', 15);
+    }
+
+    public function searchTerm(): ?string
+    {
+        $search = trim((string) $this->input('search', ''));
+
+        if ($search === '') {
+            return null;
+        }
+
+        return str_replace(['\\', '%', '_'], ['\\\\', '\\%', '\\_'], $search);
+    }
+}

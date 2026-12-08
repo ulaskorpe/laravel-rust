@@ -1,3 +1,5 @@
+import { api } from '@/http';
+import { applyAccountSettings } from '@/preferences';
 import { ref } from 'vue';
 
 const user = ref(null);
@@ -13,31 +15,14 @@ export function isStaff(account = user.value) {
     return staffRoles.some((role) => roles.includes(role));
 }
 
-function csrfToken() {
-    const match = document.cookie.match(/(?:^|; )XSRF-TOKEN=([^;]*)/);
-
-    return match ? decodeURIComponent(match[1]) : '';
+export function isSuperAdmin(account = user.value) {
+    return (account?.roles ?? []).includes('super-admin');
 }
 
 function firstError(data) {
     const errors = data?.errors ?? {};
 
-    return errors.email?.[0] ?? errors.password?.[0] ?? data?.message ?? 'Sign in failed.';
-}
-
-async function request(url, options = {}) {
-    const response = await fetch(url, {
-        credentials: 'same-origin',
-        headers: {
-            Accept: 'application/json',
-            'Content-Type': 'application/json',
-            'X-XSRF-TOKEN': csrfToken(),
-            ...(options.headers ?? {})
-        },
-        ...options
-    });
-
-    return response;
+    return errors.email?.[0] ?? errors.password?.[0] ?? data?.message ?? null;
 }
 
 export function useAuth() {
@@ -48,11 +33,12 @@ export function useAuth() {
 
         pending = (async () => {
             try {
-                const response = await request('/api/user', { method: 'GET' });
+                const response = await api('/api/user', { method: 'GET' });
 
                 if (response.ok) {
                     const data = await response.json();
                     user.value = data.user;
+                    applyAccountSettings(data.user);
                 } else {
                     user.value = null;
                 }
@@ -78,7 +64,7 @@ export function useAuth() {
     }
 
     async function login(payload) {
-        const response = await request('/api/login', {
+        const response = await api('/api/login', {
             method: 'POST',
             body: JSON.stringify(payload)
         });
@@ -86,21 +72,32 @@ export function useAuth() {
         const data = await response.json().catch(() => ({}));
 
         if (response.status === 419) {
-            throw new Error('Session expired. Refresh the page and try again.');
+            const expired = new Error('session_expired');
+            expired.code = 'session_expired';
+            throw expired;
         }
 
         if (!response.ok) {
-            throw new Error(firstError(data));
+            const message = firstError(data);
+
+            if (!message) {
+                const failed = new Error('sign_in_failed');
+                failed.code = 'sign_in_failed';
+                throw failed;
+            }
+
+            throw new Error(message);
         }
 
         user.value = data.user;
+        applyAccountSettings(data.user);
         ready.value = true;
 
         return data.user;
     }
 
     async function logout() {
-        await request('/api/logout', { method: 'POST' }).catch(() => null);
+        await api('/api/logout', { method: 'POST' }).catch(() => null);
         user.value = null;
         ready.value = true;
     }

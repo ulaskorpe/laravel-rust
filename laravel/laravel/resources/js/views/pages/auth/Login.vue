@@ -3,7 +3,10 @@ import { safeRedirect } from '@/router';
 import { isStaff, useAuth } from '@/auth';
 import FloatingConfigurator from '@/components/FloatingConfigurator.vue';
 import { ref } from 'vue';
+import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
+
+const { t } = useI18n();
 
 const email = ref('');
 const password = ref('');
@@ -33,7 +36,13 @@ async function submit() {
 
         await router.push(safeRedirect(route.query.redirect));
     } catch (exception) {
-        error.value = exception.message;
+        if (exception.code === 'session_expired') {
+            error.value = t('auth.sessionExpired');
+        } else if (exception.code === 'sign_in_failed') {
+            error.value = t('auth.failed');
+        } else {
+            error.value = exception.message;
+        }
     } finally {
         submitting.value = false;
     }
@@ -64,23 +73,23 @@ async function submit() {
                                 />
                             </g>
                         </svg>
-                        <div class="text-surface-900 dark:text-surface-0 text-3xl font-medium mb-4">Welcome to PrimeLand!</div>
-                        <span class="text-muted-color font-medium">Sign in to continue</span>
+                        <div class="text-surface-900 dark:text-surface-0 text-3xl font-medium mb-4">{{ t('auth.welcome') }}</div>
+                        <span class="text-muted-color font-medium">{{ t('auth.continue') }}</span>
                     </div>
 
                     <form @submit.prevent="submit">
-                        <label for="email1" class="block text-surface-900 dark:text-surface-0 text-xl font-medium mb-2">Email</label>
-                        <InputText id="email1" type="email" placeholder="Email address" class="w-full md:w-[30rem] mb-8" v-model="email" autocomplete="username" required />
+                        <label for="email1" class="block text-surface-900 dark:text-surface-0 text-xl font-medium mb-2">{{ t('auth.email') }}</label>
+                        <InputText id="email1" type="email" :placeholder="t('auth.emailPlaceholder')" class="w-full md:w-[30rem] mb-8" v-model="email" autocomplete="username" required />
 
-                        <label for="password1" class="block text-surface-900 dark:text-surface-0 font-medium text-xl mb-2">Password</label>
-                        <Password id="password1" v-model="password" placeholder="Password" :toggleMask="true" class="mb-4" fluid :feedback="false" :inputProps="{ autocomplete: 'current-password' }" required></Password>
+                        <label for="password1" class="block text-surface-900 dark:text-surface-0 font-medium text-xl mb-2">{{ t('auth.password') }}</label>
+                        <Password id="password1" v-model="password" :placeholder="t('auth.password')" :toggleMask="true" class="mb-4" fluid :feedback="false" :inputProps="{ autocomplete: 'current-password' }" required></Password>
 
                         <div class="flex items-center mt-2 mb-8">
                             <Checkbox v-model="checked" id="rememberme1" binary class="mr-2"></Checkbox>
-                            <label for="rememberme1">Remember me</label>
+                            <label for="rememberme1">{{ t('auth.remember') }}</label>
                         </div>
                         <p v-if="error" class="mb-4 text-red-500">{{ error }}</p>
-                        <Button type="submit" label="Sign In" class="w-full" :loading="submitting"></Button>
+                        <Button type="submit" :label="t('auth.signIn')" class="w-full" :loading="submitting"></Button>
                     </form>
                 </div>
             </div>

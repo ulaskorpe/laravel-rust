@@ -1,7 +1,10 @@
 <script setup>
 import { useAuth } from '@/auth';
 import FloatingConfigurator from '@/components/FloatingConfigurator.vue';
+import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
+
+const { t } = useI18n();
 
 const router = useRouter();
 const { logout } = useAuth();
@@ -22,11 +25,11 @@ async function backToLogin() {
                         <div class="flex justify-center items-center border-2 border-orange-500 rounded-full" style="width: 3.2rem; height: 3.2rem">
                             <i class="text-orange-500 pi pi-fw pi-lock text-2xl!"></i>
                         </div>
-                        <h1 class="text-surface-900 dark:text-surface-0 font-bold text-4xl lg:text-5xl mb-2">Access Denied</h1>
-                        <span class="text-muted-color mb-8">You do not have the necessary permisions. Please contact admins.</span>
-                        <img src="/demo/images/access/asset-access.svg" alt="Access denied" class="mb-8" width="80%" />
+                        <h1 class="text-surface-900 dark:text-surface-0 font-bold text-4xl lg:text-5xl mb-2">{{ t('auth.accessDenied') }}</h1>
+                        <span class="text-muted-color mb-8">{{ t('auth.accessMessage') }}</span>
+                        <img src="/demo/images/access/asset-access.svg" :alt="t('auth.accessDenied')" class="mb-8" width="80%" />
                         <div class="col-span-12 mt-8 text-center">
-                            <Button label="Back to login" severity="warn" @click="backToLogin" />
+                            <Button :label="t('auth.backToLogin')" severity="warn" @click="backToLogin" />
                         </div>
                     </div>
                 </div>

@@ -1,0 +1,170 @@
+{
+    "menu": {
+        "dashboard": "Dashboard",
+        "users": "Users",
+        "companies": "Companies",
+        "customers": "Customers"
+    },
+    "topbar": {
+        "notifications": "Notifications",
+        "profile": "Profile",
+        "settings": "Settings",
+        "logout": "Logout"
+    },
+    "settings": {
+        "language": "Language",
+        "color": "Color",
+        "surface": "Surface",
+        "preset": "Preset",
+        "menuMode": "Menu mode",
+        "scheme": "Appearance",
+        "light": "Light",
+        "dark": "Dark",
+        "static": "Static",
+        "overlay": "Overlay",
+        "defaultSurface": "Default",
+        "saved": "Settings saved."
+    },
+    "profile": {
+        "changeAvatar": "Change photo",
+        "avatarSaved": "Photo saved.",
+        "nameSaved": "Name saved.",
+        "passwordTitle": "Change password",
+        "currentPassword": "Current password",
+        "newPassword": "New password",
+        "confirmPassword": "Confirm password",
+        "passwordSaved": "Password updated."
+    },
+    "roles": {
+        "superAdmin": "Super admin",
+        "admin": "Admin",
+        "user": "User"
+    },
+    "auth": {
+        "welcome": "Welcome to PrimeLand!",
+        "continue": "Sign in to continue",
+        "email": "Email",
+        "emailPlaceholder": "Email address",
+        "password": "Password",
+        "remember": "Remember me",
+        "signIn": "Sign In",
+        "failed": "Sign in failed.",
+        "sessionExpired": "Session expired. Refresh the page and try again.",
+        "accessDenied": "Access Denied",
+        "accessMessage": "You do not have the necessary permissions. Please contact admins.",
+        "backToLogin": "Back to login"
+    },
+    "actions": {
+        "new": "New",
+        "edit": "Edit",
+        "delete": "Delete",
+        "suspend": "Suspend",
+        "unsuspend": "Unsuspend",
+        "save": "Save",
+        "cancel": "Cancel",
+        "filter": "Filter",
+        "addNew": "Add New",
+        "remove": "Remove"
+    },
+    "fields": {
+        "name": "Name",
+        "email": "Email",
+        "password": "Password",
+        "role": "Role",
+        "company": "Company",
+        "customer": "Customer",
+        "companies": "Companies",
+        "users": "Users",
+        "searchName": "Search name",
+        "searchNameOrEmail": "Search name or email",
+        "allCustomers": "All customers",
+        "allCompanies": "All companies",
+        "allRoles": "All roles",
+        "actions": "Actions",
+        "status": "Status"
+    },
+    "status": {
+        "suspended": "Suspended"
+    },
+    "customers": {
+        "title": "Customers",
+        "create": "New customer",
+        "edit": "Edit customer",
+        "empty": "No customers found.",
+        "saved": "Customer saved.",
+        "suspended": "Customer suspended.",
+        "unsuspended": "Customer unsuspended."
+    },
+    "companies": {
+        "title": "Companies",
+        "create": "New company",
+        "edit": "Edit company",
+        "empty": "No companies found.",
+        "saved": "Company saved.",
+        "suspended": "Company suspended.",
+        "unsuspended": "Company unsuspended."
+    },
+    "users": {
+        "title": "Users",
+        "create": "New user",
+        "edit": "Edit user",
+        "empty": "No users found.",
+        "saved": "User saved.",
+        "suspended": "User suspended.",
+        "unsuspended": "User unsuspended.",
+        "passwordHint": "Leave blank to keep the current password."
+    },
+    "confirm": {
+        "header": "Confirm",
+        "suspend": "Suspend {name}?",
+        "unsuspend": "Unsuspend {name}?"
+    },
+    "errors": {
+        "load": "Could not load records.",
+        "save": "Could not save the record."
+    },
+    "prime": {
+        "accept": "Yes",
+        "reject": "No",
+        "empty": "No results found",
+        "emptySearch": "No results found",
+        "searchMessage": "{0} results are available"
+    },
+    "dashboard": {
+        "orders": "Orders",
+        "revenue": "Revenue",
+        "customers": "Customers",
+        "comments": "Comments",
+        "newSinceVisit": "new",
+        "sinceLastVisit": "since last visit",
+        "sinceLastWeek": "since last week",
+        "newlyRegistered": "newly registered",
+        "unread": "Unread",
+        "responded": "responded",
+        "recentSales": "Recent Sales",
+        "image": "Image",
+        "price": "Price",
+        "view": "View",
+        "bestSelling": "Best Selling Products",
+        "clothing": "Clothing",
+        "accessories": "Accessories",
+        "office": "Office",
+        "revenueStream": "Revenue Stream",
+        "subscriptions": "Subscriptions",
+        "advertising": "Advertising",
+        "affiliate": "Affiliate",
+        "notifications": "Notifications",
+        "today": "Today",
+        "yesterday": "Yesterday",
+        "lastWeek": "Last week",
+        "purchasedShirt": "{name} has purchased a blue t-shirt for {amount}.",
+        "withdrawal": "Your request for withdrawal of {amount} has been initiated.",
+        "purchasedJacket": "{name} has purchased a black jacket for {amount}.",
+        "question": "{name} has posted a new question about your product.",
+        "revenueUp": "Your revenue has increased by {amount}.",
+        "wishlist": "{count} users have added your products to their wishlist."
+    },
+    "footer": {
+        "by": "SAKAI by"
+    }
+}

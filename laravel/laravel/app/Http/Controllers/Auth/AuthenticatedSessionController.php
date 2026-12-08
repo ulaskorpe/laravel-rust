@@ -27,6 +27,19 @@ class AuthenticatedSessionController extends Controller
             ]);
         }
 
+        /** @var User $account */
+        $account = $request->user();
+
+        if ($account->isSuspended()) {
+            Auth::guard('web')->logout();
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            throw ValidationException::withMessages([
+                'email' => __('This account is suspended.'),
+            ]);
+        }
+
         $request->session()->regenerate();
 
         return response()->json([
@@ -60,15 +73,10 @@ class AuthenticatedSessionController extends Controller
     }
 
     /**
-     * @return array{id: int, name: string, email: string, roles: array<int, string>}
+     * @return array{id: int, name: string, email: string, roles: array<int, string>, settings: array{appearance: array{color: string, surface: string|null, preset: string, menu_mode: string, dark_light: string}, lang: string, avatar_url: string|null}}
      */
     private function userPayload(User $user): array
     {
-        return [
-            'id' => $user->id,
-            'name' => $user->name,
-            'email' => $user->email,
-            'roles' => $user->getRoleNames()->values()->all(),
-        ];
+        return $user->toSessionArray();
     }
 }
