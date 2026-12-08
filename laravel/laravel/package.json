@@ -6,11 +6,24 @@
         "build": "vite build",
         "dev": "vite"
     },
+    "dependencies": {
+        "@primeuix/themes": "^2.0.0",
+        "chart.js": "3.3.2",
+        "primeicons": "^7.0.0",
+        "primevue": "^4.5.4",
+        "tailwindcss-primeui": "^0.6.0",
+        "vue": "^3.4.34",
+        "vue-router": "^4.4.0"
+    },
     "devDependencies": {
-        "@tailwindcss/vite": "^4.0.0",
+        "@primevue/auto-import-resolver": "^4.3.1",
+        "@tailwindcss/vite": "^4.1.17",
+        "@vitejs/plugin-vue": "^6.0.0",
         "concurrently": "^10.0.3",
         "laravel-vite-plugin": "^3.1",
-        "tailwindcss": "^4.0.0",
+        "sass": "^1.55.0",
+        "tailwindcss": "^4.1.17",
+        "unplugin-vue-components": "^0.27.3 || ^28.0.0 || ^29.0.0 || ^30.0.0 || ^31.0.0",
         "vite": "^8.0.0"
     },
     "optionalDependencies": {
