@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['company_id', 'channel', 'external_id', 'full_name', 'phone', 'email', 'source', 'status', 'tags', 'notes', 'last_seen_at'])]
+#[Fillable(['user_id', 'channel', 'external_id', 'full_name', 'phone', 'email', 'source', 'status', 'tags', 'notes', 'last_seen_at'])]
 class Contact extends Model
 {
     use SoftDeletes;
@@ -30,11 +30,11 @@ class Contact extends Model
     }
 
     /**
-     * @return BelongsTo<Company, $this>
+     * @return BelongsTo<User, $this>
      */
-    public function company(): BelongsTo
+    public function user(): BelongsTo
     {
-        return $this->belongsTo(Company::class);
+        return $this->belongsTo(User::class);
     }
 
     /**

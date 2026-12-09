@@ -16,6 +16,8 @@ services:
       - cargo-registry:/home/dev/.cargo/registry
     ports:
       - "5173:5173"   # Vite dev server
+    environment:
+      ZERNIO_GATEWAY_URL: http://laravel-rust-gateway:8090
     networks:
       - default
       - fotec_infra_cloud_network
@@ -85,6 +87,12 @@ services:
       - "8090:8090"
     volumes:
       - ./:/var/www
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8090/health || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
     depends_on:
       redis:
         condition: service_healthy

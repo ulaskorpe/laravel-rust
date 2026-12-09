@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['company_id', 'provider', 'channel', 'name', 'external_account_id', 'credentials', 'webhook_secret', 'status'])]
+#[Fillable(['user_id', 'provider', 'channel', 'name', 'external_account_id', 'account_identifier', 'account_name', 'credentials', 'webhook_secret', 'status'])]
 #[Hidden(['credentials', 'webhook_secret'])]
 class Integration extends Model
 {
@@ -34,11 +34,11 @@ class Integration extends Model
     }
 
     /**
-     * @return BelongsTo<Company, $this>
+     * @return BelongsTo<User, $this>
      */
-    public function company(): BelongsTo
+    public function user(): BelongsTo
     {
-        return $this->belongsTo(Company::class);
+        return $this->belongsTo(User::class);
     }
 
     /**

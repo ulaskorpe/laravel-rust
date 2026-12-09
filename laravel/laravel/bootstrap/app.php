@@ -2,7 +2,6 @@
 
 use App\Http\Middleware\EnsureAccountIsActive;
 use App\Http\Middleware\SetLocale;
-use App\Models\User;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -32,15 +31,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->redirectGuestsTo(fn () => route('login'));
 
-        $middleware->redirectUsersTo(function () {
-            $user = auth()->user();
-
-            if ($user instanceof User && $user->isStaff()) {
-                return '/';
-            }
-
-            return route('access');
-        });
+        $middleware->redirectUsersTo(fn () => '/');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

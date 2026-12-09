@@ -19,7 +19,7 @@ class CustomerTest extends TestCase
         $this->createTenants();
     }
 
-    public function test_guests_and_regular_users_cannot_use_the_customer_api(): void
+    public function test_guests_cannot_use_the_customer_api(): void
     {
         $id = $this->customer->id;
 
@@ -27,14 +27,23 @@ class CustomerTest extends TestCase
         $this->getJson("/api/customers/{$id}")->assertUnauthorized();
         $this->getJson("/api/customers/{$id}/companies")->assertUnauthorized();
         $this->getJson("/api/customers/{$id}/users")->assertUnauthorized();
+    }
+
+    public function test_regular_users_can_view_but_not_change_their_customer(): void
+    {
+        $id = $this->customer->id;
 
         $this->actingAs($this->member);
 
-        $this->getJson('/api/customers')->assertForbidden();
-        $this->getJson("/api/customers/{$id}")->assertForbidden();
-        $this->getJson("/api/customers/{$id}/companies")->assertForbidden();
-        $this->getJson("/api/customers/{$id}/users")->assertForbidden();
+        $this->getJson('/api/customers')->assertOk()->assertJsonCount(1, 'data');
+        $this->getJson("/api/customers/{$id}")->assertOk();
+        $this->getJson("/api/customers/{$id}/companies")->assertOk();
+        $this->getJson("/api/customers/{$id}/users")->assertOk();
+
         $this->postJson("/api/customers/{$id}/suspend")->assertForbidden();
+        $this->postJson("/api/customers/{$id}/unsuspend")->assertForbidden();
+        $this->putJson("/api/customers/{$id}", ['name' => 'Nope'])->assertForbidden();
+        $this->postJson('/api/customers', ['name' => 'Nope'])->assertForbidden();
     }
 
     public function test_customer_admin_only_sees_their_own_customer(): void

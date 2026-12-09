@@ -35,35 +35,56 @@ Route::middleware('auth')->group(function () {
     Route::put('/api/profile/password', [ProfileController::class, 'password'])->name('profile.password');
     Route::patch('/api/settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::post('/api/settings/avatar', [SettingsController::class, 'avatar'])->name('settings.avatar');
+    Route::get('/api/conversations', [ConversationController::class, 'index'])->name('conversations.index');
+    Route::get('/api/conversations/{conversation}/messages', [ConversationController::class, 'messages'])->name('conversations.messages');
 });
 
-Route::middleware(['auth', 'role:super-admin'])->group(function () {
+Route::middleware(['auth', 'permission:customers.manage'])->group(function () {
     Route::post('/api/customers', [CustomerController::class, 'store'])->name('customers.store');
     Route::put('/api/customers/{customer}', [CustomerController::class, 'update'])->name('customers.update');
 });
 
-Route::middleware(['auth', 'role:super-admin|admin'])->group(function () {
+Route::middleware(['auth', 'permission:customers.suspend'])->group(function () {
+    Route::post('/api/customers/{customer}/suspend', [CustomerController::class, 'suspend'])->name('customers.suspend');
+    Route::post('/api/customers/{customer}/unsuspend', [CustomerController::class, 'unsuspend'])->name('customers.unsuspend');
+});
+
+Route::middleware(['auth', 'permission:customers.view'])->group(function () {
     Route::get('/api/customers', [CustomerController::class, 'index'])->name('customers.index');
     Route::get('/api/customers/{customer}', [CustomerController::class, 'show'])->name('customers.show');
     Route::get('/api/customers/{customer}/companies', [CustomerController::class, 'companies'])->name('customers.companies');
     Route::get('/api/customers/{customer}/users', [CustomerController::class, 'users'])->name('customers.users');
-    Route::post('/api/customers/{customer}/suspend', [CustomerController::class, 'suspend'])->name('customers.suspend');
-    Route::post('/api/customers/{customer}/unsuspend', [CustomerController::class, 'unsuspend'])->name('customers.unsuspend');
-    Route::get('/api/companies', [CompanyController::class, 'index'])->name('companies.index');
+});
+
+Route::middleware(['auth', 'permission:companies.manage'])->group(function () {
     Route::post('/api/companies', [CompanyController::class, 'store'])->name('companies.store');
-    Route::get('/api/companies/{company}', [CompanyController::class, 'show'])->name('companies.show');
-    Route::get('/api/companies/{company}/users', [CompanyController::class, 'users'])->name('companies.users');
     Route::put('/api/companies/{company}', [CompanyController::class, 'update'])->name('companies.update');
+});
+
+Route::middleware(['auth', 'permission:companies.suspend'])->group(function () {
     Route::post('/api/companies/{company}/suspend', [CompanyController::class, 'suspend'])->name('companies.suspend');
     Route::post('/api/companies/{company}/unsuspend', [CompanyController::class, 'unsuspend'])->name('companies.unsuspend');
-    Route::get('/api/users', [UserController::class, 'index'])->name('users.index');
+});
+
+Route::middleware(['auth', 'permission:companies.view'])->group(function () {
+    Route::get('/api/companies', [CompanyController::class, 'index'])->name('companies.index');
+    Route::get('/api/companies/{company}', [CompanyController::class, 'show'])->name('companies.show');
+    Route::get('/api/companies/{company}/users', [CompanyController::class, 'users'])->name('companies.users');
+});
+
+Route::middleware(['auth', 'permission:users.manage'])->group(function () {
     Route::post('/api/users', [UserController::class, 'store'])->name('users.store');
-    Route::get('/api/users/{user}', [UserController::class, 'show'])->name('users.show');
     Route::put('/api/users/{user}', [UserController::class, 'update'])->name('users.update');
+});
+
+Route::middleware(['auth', 'permission:users.suspend'])->group(function () {
     Route::post('/api/users/{user}/suspend', [UserController::class, 'suspend'])->name('users.suspend');
     Route::post('/api/users/{user}/unsuspend', [UserController::class, 'unsuspend'])->name('users.unsuspend');
-    Route::get('/api/conversations', [ConversationController::class, 'index'])->name('conversations.index');
-    Route::get('/api/conversations/{conversation}/messages', [ConversationController::class, 'messages'])->name('conversations.messages');
+});
+
+Route::middleware(['auth', 'permission:users.view'])->group(function () {
+    Route::get('/api/users', [UserController::class, 'index'])->name('users.index');
+    Route::get('/api/users/{user}', [UserController::class, 'show'])->name('users.show');
 });
 
 Route::view('/auth/login', 'app')
@@ -82,7 +103,7 @@ Route::view('/auth/access', 'app')->name('access');
 Route::view('/auth/error', 'app')->name('error');
 Route::view('/pages/notfound', 'app')->name('notfound');
 
-Route::middleware(['auth', 'role:super-admin|admin'])->group(function () {
+Route::middleware('auth')->group(function () {
     Route::view('/{any?}', 'app')
         ->where('any', '^(?!api(/|$)).*$')
         ->name('spa');

@@ -68,12 +68,12 @@ class SpaRouteTest extends TestCase
         $this->get('/deep/nested/path')->assertRedirect(route('login'));
     }
 
-    public function test_regular_users_are_redirected_from_spa_paths_to_the_access_page(): void
+    public function test_regular_users_can_open_the_application(): void
     {
         $user = $this->userWithRole(RoleEnum::User);
 
-        $this->actingAs($user)->get('/')->assertRedirect(route('access'));
-        $this->actingAs($user)->get('/customers')->assertRedirect(route('access'));
+        $this->actingAs($user)->get('/')->assertOk()->assertViewIs('app');
+        $this->actingAs($user)->get('/customers')->assertOk()->assertViewIs('app');
     }
 
     public function test_authenticated_staff_visiting_the_login_page_is_sent_to_the_application(): void

@@ -29,6 +29,12 @@ class ConversationResource extends JsonResource
                 'id' => $this->integration->id,
                 'provider' => $this->integration->provider->value,
                 'name' => $this->integration->name,
+                'account_identifier' => $this->integration->account_identifier,
+                'account_name' => $this->integration->account_name,
+            ]),
+            'owner' => $this->whenLoaded('user', fn (): array => [
+                'id' => $this->user->id,
+                'name' => $this->user->name,
             ]),
             'latest_message' => $this->whenLoaded('latestMessage', fn () => $this->latestMessage === null ? null : [
                 'id' => $this->latestMessage->id,

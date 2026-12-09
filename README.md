@@ -60,6 +60,26 @@ okuyup `integrations`, `contacts`, `conversations` ve `messages` tablolarina yaz
     docker compose up -d rust-gateway
     curl -s http://localhost:8090/health
 
+`/webhooks/zernio` ucu Laravel'de degil Rust servisindedir, bu yuzden `routes/web.php` icinde yoktur.
+Yalnizca `POST` kabul eder ve `X-Zernio-Signature` (HMAC-SHA256) basligi ister; tarayici adres
+cubugundan tetiklenemez. `laravel-rust-gateway` adi yalnizca Docker aginda cozulur; host ve tarayici
+icin `http://localhost:8090` kullanin. Tarayicida `GET /` ve `GET /webhooks/zernio` acildiginda
+kullanim aciklamasi doner.
+
+Postman icin adres `http://localhost:8090/webhooks/zernio` olmali. Imzayi Pre-request Script ile
+uretebilirsiniz:
+
+    const signature = CryptoJS.HmacSHA256(pm.request.body.raw, '[REDACTED_SECRET:intentionally-withheld;reference-via-env-var-at-runtime]').toString();
+    pm.request.headers.upsert({ key: 'X-Zernio-Signature', value: 'sha256=' + signature });
+
+Alternatif olarak govdeyi dosyaya yazip imzayi artisan ile alabilirsiniz:
+
+    docker compose exec -u dev app php artisan webhooks:sign /tmp/postman-wa.json --header
+
+Govdede `account` alani `external_account_id` veya `account_identifier` (telefon numarasi /
+`@handle`) ile eslesir; eslesen integration'in `user_id`'si konusmanin sahibi olur. Ornek govde ve
+tablo iliskileri icin `documents/abacus-gelistirmeler.md`.
+
     # Kuyrugu surekli tuket (ayri terminal)
     docker compose exec -u dev app php artisan webhooks:consume
 
@@ -68,6 +88,16 @@ okuyup `integrations`, `contacts`, `conversations` ve `messages` tablolarina yaz
 
     # Demo Zernio hesaplarini ekle (ilk company icin wa / ig / tg)
     docker compose exec -u dev app php artisan db:seed --class=IntegrationSeeder
+
+    # Sahte bir contact + mesaj uretip HTTP webhook ile gonder ve DB'ye yaz
+    # (once gateway ayakta olmali: docker compose up -d rust-gateway)
+    docker compose exec -u dev app php artisan webhooks:simulate --channel=whatsapp --consume
+    docker compose exec -u dev app php artisan webhooks:simulate --channel=telegram --name="Zeynep" --text="Rezervasyon?" --consume
+
+Gateway kapaliysa komut yigin izi yerine sunu yazar ve 1 ile cikar:
+
+    Gateway is not reachable at http://laravel-rust-gateway:8090/webhooks/zernio.
+      Start it with: docker compose up -d rust-gateway
 
 Ornek webhook (imza `ZERNIO_WEBHOOK_SECRET` ile hesaplanir):
 

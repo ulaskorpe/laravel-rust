@@ -37,6 +37,7 @@ return [
 
     'zernio' => [
         'webhook_secret' => env('ZERNIO_WEBHOOK_SECRET', 'dev-secret'),
+        'gateway_url' => env('ZERNIO_GATEWAY_URL', 'http://localhost:8090'),
     ],
 
 ];

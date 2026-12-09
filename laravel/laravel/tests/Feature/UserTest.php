@@ -20,17 +20,23 @@ class UserTest extends TestCase
         $this->createTenants();
     }
 
-    public function test_guests_and_regular_users_cannot_use_the_user_api(): void
+    public function test_guests_cannot_use_the_user_api(): void
     {
         $id = $this->admin->id;
 
         $this->getJson('/api/users')->assertUnauthorized();
         $this->getJson("/api/users/{$id}")->assertUnauthorized();
+    }
+
+    public function test_regular_users_can_view_but_not_change_users(): void
+    {
+        $id = $this->admin->id;
 
         $this->actingAs($this->member);
 
-        $this->getJson('/api/users')->assertForbidden();
-        $this->getJson("/api/users/{$id}")->assertForbidden();
+        $this->getJson('/api/users')->assertOk();
+        $this->getJson("/api/users/{$id}")->assertOk();
+
         $this->postJson('/api/users', [])->assertForbidden();
         $this->putJson("/api/users/{$id}", [])->assertForbidden();
         $this->postJson("/api/users/{$id}/suspend")->assertForbidden();

@@ -33,9 +33,9 @@ class WebhookProcessorTest extends TestCase
 
         $this->assertNotNull($conversation);
         $this->assertSame(Channel::WhatsApp, $conversation->channel);
-        $this->assertSame($this->company->id, $conversation->company_id);
+        $this->assertSame($this->admin->id, $conversation->user_id);
         $this->assertDatabaseHas('contacts', [
-            'company_id' => $this->company->id,
+            'user_id' => $this->admin->id,
             'channel' => 'whatsapp',
             'external_id' => '905551112233',
             'full_name' => 'Ayse Yilmaz',
@@ -62,6 +62,37 @@ class WebhookProcessorTest extends TestCase
         $this->assertSame(1, Message::count());
     }
 
+    public function test_it_resolves_the_integration_by_account_identifier(): void
+    {
+        $integration = $this->integration(Channel::WhatsApp, 'zernio-wa-test');
+        $integration->forceFill(['account_identifier' => '+905551112233'])->save();
+
+        $payload = $this->payload('ignored', 'whatsapp');
+        unset($payload['account_id']);
+        $payload['account'] = '+905551112233';
+
+        $conversation = app(WebhookProcessor::class)->process($payload);
+
+        $this->assertNotNull($conversation);
+        $this->assertSame($integration->id, $conversation->integration_id);
+        $this->assertSame($this->admin->id, $conversation->user_id);
+    }
+
+    public function test_it_resolves_the_integration_by_integration_id(): void
+    {
+        $integration = $this->integration(Channel::WhatsApp, 'zernio-wa-test');
+
+        $payload = $this->payload('ignored', 'whatsapp');
+        unset($payload['account_id']);
+        $payload['integration_id'] = $integration->id;
+
+        $conversation = app(WebhookProcessor::class)->process($payload);
+
+        $this->assertNotNull($conversation);
+        $this->assertSame($integration->id, $conversation->integration_id);
+        $this->assertSame($this->admin->id, $conversation->user_id);
+    }
+
     public function test_it_skips_unknown_integrations(): void
     {
         $this->assertNull(app(WebhookProcessor::class)->process($this->payload('missing', 'whatsapp')));
@@ -71,7 +102,7 @@ class WebhookProcessorTest extends TestCase
     private function integration(Channel $channel, string $accountId): Integration
     {
         return Integration::query()->create([
-            'company_id' => $this->company->id,
+            'user_id' => $this->admin->id,
             'provider' => IntegrationProvider::Zernio,
             'channel' => $channel,
             'name' => 'Test',

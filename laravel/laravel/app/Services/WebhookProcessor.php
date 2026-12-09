@@ -13,6 +13,7 @@ use App\Models\Conversation;
 use App\Models\Integration;
 use App\Models\Message;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Throwable;
@@ -51,7 +52,7 @@ class WebhookProcessor
 
             $contact = Contact::query()->firstOrCreate(
                 [
-                    'company_id' => $integration->company_id,
+                    'user_id' => $integration->user_id,
                     'channel' => $channel,
                     'external_id' => $contactData['external_id'],
                 ],
@@ -76,7 +77,7 @@ class WebhookProcessor
                     'external_id' => $payload['conversation_id'],
                 ],
                 [
-                    'company_id' => $integration->company_id,
+                    'user_id' => $integration->user_id,
                     'contact_id' => $contact->id,
                     'channel' => $channel,
                     'status' => ConversationStatus::Open,
@@ -114,10 +115,17 @@ class WebhookProcessor
      */
     private function isValid(array $payload): bool
     {
-        foreach (['provider', 'channel', 'account_id', 'conversation_id', 'contact', 'message'] as $key) {
+        foreach (['channel', 'conversation_id', 'contact', 'message'] as $key) {
             if (! isset($payload[$key])) {
                 return false;
             }
+        }
+
+        $hasIntegration = isset($payload['integration_id']) && $payload['integration_id'] !== '';
+        $hasAccount = isset($payload['account_id']) || isset($payload['account']);
+
+        if (! $hasIntegration && ! $hasAccount) {
+            return false;
         }
 
         return isset($payload['contact']['external_id'], $payload['message']['external_id'])
@@ -129,10 +137,24 @@ class WebhookProcessor
      */
     private function resolveIntegration(array $payload): ?Integration
     {
+        $integrationId = $payload['integration_id'] ?? null;
+
+        if ($integrationId !== null && $integrationId !== '') {
+            return Integration::query()
+                ->whereKey((int) $integrationId)
+                ->where('status', IntegrationStatus::Active)
+                ->first();
+        }
+
+        $account = (string) ($payload['account_id'] ?? $payload['account'] ?? '');
+
         return Integration::query()
             ->where('provider', (string) $payload['provider'])
-            ->where('external_account_id', (string) $payload['account_id'])
             ->where('status', IntegrationStatus::Active)
+            ->where(function (Builder $query) use ($account): void {
+                $query->where('external_account_id', $account)
+                    ->orWhere('account_identifier', $account);
+            })
             ->first();
     }
 

@@ -63,9 +63,9 @@ class AuthenticationTest extends TestCase
         ])->assertOk()
             ->assertJsonPath('user.roles.0', RoleEnum::User->value);
 
-        $this->actingAs($user)->get('/')->assertRedirect(route('access'));
-        $this->actingAs($user)->get('/landing')->assertRedirect(route('access'));
-        $this->actingAs($user)->get('/auth/login')->assertRedirect(route('access'));
+        $this->actingAs($user)->get('/')->assertOk();
+        $this->actingAs($user)->get('/landing')->assertOk();
+        $this->actingAs($user)->get('/auth/login')->assertRedirect('/');
     }
 
     public function test_invalid_credentials_are_rejected(): void

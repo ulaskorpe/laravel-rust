@@ -52,8 +52,9 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     });
 
     let app = Router::new()
+        .route("/", get(index))
         .route("/health", get(health))
-        .route("/webhooks/zernio", post(zernio_webhook))
+        .route("/webhooks/zernio", post(zernio_webhook).get(zernio_webhook_info))
         .with_state(state);
 
     let addr = std::net::SocketAddr::from(([0, 0, 0, 0], port));
@@ -62,6 +63,38 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     axum::serve(listener, app).await?;
 
     Ok(())
+}
+
+async fn index(State(state): State<Arc<AppState>>) -> impl IntoResponse {
+    (
+        StatusCode::OK,
+        Json(json!({
+            "service": "webhook-gateway",
+            "queue": state.queue,
+            "endpoints": {
+                "GET /health": "Redis baglantisini raporlar",
+                "POST /webhooks/zernio": "Zernio webhook alir; X-Zernio-Signature (HMAC-SHA256) zorunlu",
+                "GET /webhooks/zernio": "Bu aciklama"
+            },
+            "note": "Bu adres yalnizca Docker aginda cozulur. Host/tarayici icin http://localhost:8090 kullanin.",
+            "simulate": "docker compose exec -u dev app php artisan webhooks:simulate --channel=whatsapp --consume"
+        })),
+    )
+}
+
+async fn zernio_webhook_info() -> impl IntoResponse {
+    (
+        StatusCode::METHOD_NOT_ALLOWED,
+        Json(json!({
+            "error": "method not allowed",
+            "message": "Bu uc yalnizca POST kabul eder ve X-Zernio-Signature (HMAC-SHA256) basligi ister. Tarayici adres cubugundan tetiklenemez.",
+            "required_headers": {
+                "Content-Type": "application/json",
+                "X-Zernio-Signature": "sha256=<hex hmac of raw body>"
+            },
+            "simulate": "docker compose exec -u dev app php artisan webhooks:simulate --channel=whatsapp --consume"
+        })),
+    )
 }
 
 async fn health(State(state): State<Arc<AppState>>) -> impl IntoResponse {
@@ -135,7 +168,8 @@ async fn zernio_webhook(
         Ok(_) => {
             info!(
                 channel = %envelope.channel,
-                account = %envelope.account_id,
+                integration = ?envelope.integration_id,
+                account = ?envelope.account_id,
                 conversation = %envelope.conversation_id,
                 "queued inbound message"
             );
@@ -193,7 +227,12 @@ fn constant_time_eq(left: &[u8], right: &[u8]) -> bool {
 struct ZernioWebhook {
     #[serde(default = "default_event")]
     event: String,
-    account_id: String,
+    #[serde(default)]
+    integration_id: Option<i64>,
+    #[serde(default)]
+    account_id: Option<String>,
+    #[serde(default)]
+    account: Option<String>,
     channel: String,
     conversation: ZernioConversation,
     message: ZernioMessage,
@@ -234,12 +273,22 @@ impl ZernioWebhook {
             return Err(format!("unsupported channel: {}", self.channel));
         }
 
+        let account = self
+            .account_id
+            .or(self.account)
+            .filter(|value| !value.trim().is_empty());
+
+        if self.integration_id.is_none() && account.is_none() {
+            return Err("missing integration_id, account_id or account".to_string());
+        }
+
         Ok(Envelope {
             provider: "zernio",
             event: self.event,
             received_at: Utc::now().to_rfc3339(),
             channel,
-            account_id: self.account_id,
+            integration_id: self.integration_id,
+            account_id: account,
             conversation_id: self.conversation.id,
             contact: ContactEnvelope {
                 external_id: self.conversation.contact.id,
@@ -267,7 +316,10 @@ struct Envelope {
     event: String,
     received_at: String,
     channel: String,
-    account_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    integration_id: Option<i64>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    account_id: Option<String>,
     conversation_id: String,
     contact: ContactEnvelope,
     message: MessageEnvelope,

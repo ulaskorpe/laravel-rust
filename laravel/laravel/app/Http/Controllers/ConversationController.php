@@ -17,9 +17,8 @@ class ConversationController extends Controller
     {
         $actor = $this->actor($request);
 
-        $conversations = Conversation::query()
-            ->with(['contact', 'integration', 'latestMessage'])
-            ->when(! $actor->isSuperAdmin(), fn (Builder $query) => $query->where('company_id', $actor->company_id))
+        $conversations = $actor->visibleConversations()
+            ->with(['contact', 'integration', 'user', 'latestMessage'])
             ->when($request->filled('channel'), fn (Builder $query) => $query->where('channel', $request->string('channel')->toString()))
             ->when($request->filled('status'), fn (Builder $query) => $query->where('status', $request->string('status')->toString()))
             ->orderByDesc('last_message_at')
@@ -32,7 +31,7 @@ class ConversationController extends Controller
     {
         $actor = $this->actor($request);
 
-        abort_unless($actor->isSuperAdmin() || $conversation->company_id === $actor->company_id, 404);
+        abort_unless($actor->visibleConversations()->whereKey($conversation->id)->exists(), 404);
 
         $messages = $conversation->messages()
             ->orderBy('sent_at')

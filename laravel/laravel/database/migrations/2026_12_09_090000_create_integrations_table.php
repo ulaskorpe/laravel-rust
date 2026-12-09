@@ -13,7 +13,7 @@ return new class extends Migration
     {
         Schema::create('integrations', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('company_id')->constrained()->cascadeOnDelete();
+            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->string('provider', 20);
             $table->string('channel', 20);
             $table->string('name');
@@ -26,7 +26,7 @@ return new class extends Migration
             $table->softDeletes();
 
             $table->unique(['provider', 'external_account_id']);
-            $table->index(['company_id', 'channel']);
+            $table->index(['user_id', 'channel']);
         });
     }
 

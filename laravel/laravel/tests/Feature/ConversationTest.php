@@ -4,11 +4,11 @@ namespace Tests\Feature;
 
 use App\Enums\Channel;
 use App\Enums\ConversationStatus;
-use App\Models\Company;
 use App\Models\Contact;
 use App\Models\Conversation;
 use App\Models\Integration;
 use App\Models\Message;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\Concerns\CreatesTenants;
 use Tests\TestCase;
@@ -24,24 +24,41 @@ class ConversationTest extends TestCase
         $this->createTenants();
     }
 
-    public function test_admin_only_sees_their_company_conversations(): void
+    public function test_admin_sees_conversations_of_their_customer_only(): void
     {
-        $this->seedConversation($this->company, 'wa-1', 'Ayse');
-        $this->seedConversation($this->otherCompany, 'wa-2', 'Cora');
+        $this->seedConversation($this->admin, 'wa-1', 'Ayse');
+        $this->seedConversation($this->member, 'wa-2', 'Mia');
+        $this->seedConversation($this->foreignMember, 'wa-3', 'Cora');
 
-        $this->actingAs($this->admin)
+        $names = collect(
+            $this->actingAs($this->admin)
+                ->getJson('/api/conversations')
+                ->assertOk()
+                ->assertJsonCount(2, 'data')
+                ->json('data')
+        )->pluck('owner.name')->all();
+
+        $this->assertEqualsCanonicalizing(['Ada Admin', 'Mia Member'], $names);
+    }
+
+    public function test_regular_user_only_sees_their_own_conversations(): void
+    {
+        $this->seedConversation($this->admin, 'wa-1', 'Ayse');
+        $this->seedConversation($this->member, 'wa-2', 'Mia');
+
+        $this->actingAs($this->member)
             ->getJson('/api/conversations')
             ->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.contact.full_name', 'Ayse')
+            ->assertJsonPath('data.0.contact.full_name', 'Mia')
             ->assertJsonPath('data.0.channel', 'whatsapp')
             ->assertJsonPath('data.0.latest_message.body', 'Merhaba');
     }
 
     public function test_super_admin_sees_all_and_can_filter_by_channel(): void
     {
-        $this->seedConversation($this->company, 'wa-1', 'Ayse', Channel::WhatsApp);
-        $this->seedConversation($this->otherCompany, 'tg-1', 'Cora', Channel::Telegram);
+        $this->seedConversation($this->admin, 'wa-1', 'Ayse', Channel::WhatsApp);
+        $this->seedConversation($this->foreignMember, 'tg-1', 'Cora', Channel::Telegram);
 
         $this->actingAs($this->superAdmin)
             ->getJson('/api/conversations')
@@ -55,10 +72,10 @@ class ConversationTest extends TestCase
             ->assertJsonPath('data.0.channel', 'telegram');
     }
 
-    public function test_messages_endpoint_is_scoped_to_company(): void
+    public function test_messages_endpoint_is_scoped_to_the_owner(): void
     {
-        $own = $this->seedConversation($this->company, 'wa-1', 'Ayse');
-        $foreign = $this->seedConversation($this->otherCompany, 'wa-2', 'Cora');
+        $own = $this->seedConversation($this->admin, 'wa-1', 'Ayse');
+        $foreign = $this->seedConversation($this->foreignMember, 'wa-2', 'Cora');
 
         $this->actingAs($this->admin)
             ->getJson("/api/conversations/{$own->id}/messages")
@@ -69,12 +86,16 @@ class ConversationTest extends TestCase
         $this->actingAs($this->admin)
             ->getJson("/api/conversations/{$foreign->id}/messages")
             ->assertNotFound();
+
+        $this->actingAs($this->member)
+            ->getJson("/api/conversations/{$own->id}/messages")
+            ->assertNotFound();
     }
 
-    private function seedConversation(Company $company, string $externalId, string $name, Channel $channel = Channel::WhatsApp): Conversation
+    private function seedConversation(User $owner, string $externalId, string $name, Channel $channel = Channel::WhatsApp): Conversation
     {
         $integration = Integration::query()->create([
-            'company_id' => $company->id,
+            'user_id' => $owner->id,
             'provider' => 'zernio',
             'channel' => $channel,
             'name' => 'Test',
@@ -83,7 +104,7 @@ class ConversationTest extends TestCase
         ]);
 
         $contact = Contact::query()->create([
-            'company_id' => $company->id,
+            'user_id' => $owner->id,
             'channel' => $channel,
             'external_id' => 'contact-'.$externalId,
             'full_name' => $name,
@@ -92,7 +113,7 @@ class ConversationTest extends TestCase
         ]);
 
         $conversation = Conversation::query()->create([
-            'company_id' => $company->id,
+            'user_id' => $owner->id,
             'contact_id' => $contact->id,
             'integration_id' => $integration->id,
             'channel' => $channel,

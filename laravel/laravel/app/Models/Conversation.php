@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['company_id', 'contact_id', 'integration_id', 'channel', 'external_id', 'status', 'assigned_to', 'last_message_at'])]
+#[Fillable(['user_id', 'contact_id', 'integration_id', 'channel', 'external_id', 'status', 'last_message_at'])]
 class Conversation extends Model
 {
     use SoftDeletes;
@@ -29,11 +29,11 @@ class Conversation extends Model
     }
 
     /**
-     * @return BelongsTo<Company, $this>
+     * @return BelongsTo<User, $this>
      */
-    public function company(): BelongsTo
+    public function user(): BelongsTo
     {
-        return $this->belongsTo(Company::class);
+        return $this->belongsTo(User::class);
     }
 
     /**
@@ -50,14 +50,6 @@ class Conversation extends Model
     public function integration(): BelongsTo
     {
         return $this->belongsTo(Integration::class);
-    }
-
-    /**
-     * @return BelongsTo<User, $this>
-     */
-    public function assignee(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'assigned_to');
     }
 
     /**

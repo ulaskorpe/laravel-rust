@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -144,6 +145,50 @@ class User extends Authenticatable
     public function tenantCustomerId(): int
     {
         return (int) ($this->company?->customer_id ?? 0);
+    }
+
+    /**
+     * @return HasMany<Conversation, $this>
+     */
+    public function conversations(): HasMany
+    {
+        return $this->hasMany(Conversation::class);
+    }
+
+    /**
+     * @return HasMany<Contact, $this>
+     */
+    public function contacts(): HasMany
+    {
+        return $this->hasMany(Contact::class);
+    }
+
+    /**
+     * @return HasMany<Integration, $this>
+     */
+    public function integrations(): HasMany
+    {
+        return $this->hasMany(Integration::class);
+    }
+
+    /**
+     * @return Builder<Conversation>
+     */
+    public function visibleConversations(): Builder
+    {
+        $query = Conversation::query();
+
+        if ($this->isSuperAdmin()) {
+            return $query;
+        }
+
+        if ($this->hasRole(Role::Admin)) {
+            $customerId = $this->tenantCustomerId();
+
+            return $query->whereHas('user.company', fn (Builder $company) => $company->where('customer_id', $customerId));
+        }
+
+        return $query->where('user_id', $this->id);
     }
 
     /**
