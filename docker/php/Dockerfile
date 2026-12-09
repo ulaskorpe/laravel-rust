@@ -32,5 +32,9 @@ RUN curl https://sh.rustup.rs -sSf | sh -s -- -y --profile minimal --default-too
     && rustup component add rustfmt clippy
 
 USER root
+# PCOV: code coverage for `php artisan test --coverage`
+RUN pecl install pcov && docker-php-ext-enable pcov \
+    && echo "pcov.enabled=1" >> /usr/local/etc/php/conf.d/docker-php-ext-pcov.ini
+
 WORKDIR /var/www
 CMD ["php-fpm"]

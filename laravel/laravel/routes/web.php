@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\CompanyController;
+use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SettingsController;
@@ -61,6 +62,8 @@ Route::middleware(['auth', 'role:super-admin|admin'])->group(function () {
     Route::put('/api/users/{user}', [UserController::class, 'update'])->name('users.update');
     Route::post('/api/users/{user}/suspend', [UserController::class, 'suspend'])->name('users.suspend');
     Route::post('/api/users/{user}/unsuspend', [UserController::class, 'unsuspend'])->name('users.unsuspend');
+    Route::get('/api/conversations', [ConversationController::class, 'index'])->name('conversations.index');
+    Route::get('/api/conversations/{conversation}/messages', [ConversationController::class, 'messages'])->name('conversations.messages');
 });
 
 Route::view('/auth/login', 'app')

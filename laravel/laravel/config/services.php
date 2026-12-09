@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'zernio' => [
+        'webhook_secret' => env('ZERNIO_WEBHOOK_SECRET', 'dev-secret'),
+    ],
+
 ];

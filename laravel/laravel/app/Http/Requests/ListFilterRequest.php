@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Enums\Channel;
+use App\Enums\ConversationStatus;
 use App\Enums\Role;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -23,6 +25,8 @@ class ListFilterRequest extends FormRequest
             'customer_id' => ['nullable', 'integer'],
             'company_id' => ['nullable', 'integer'],
             'role' => ['nullable', Rule::in([Role::Admin->value, Role::User->value])],
+            'channel' => ['nullable', Rule::enum(Channel::class)],
+            'status' => ['nullable', Rule::enum(ConversationStatus::class)],
             'page' => ['nullable', 'integer', 'min:1'],
             'per_page' => ['nullable', 'integer', 'min:1', 'max:100'],
         ];

@@ -35,8 +35,65 @@ services:
       - default
       - fotec_infra_cloud_network
 
+  redis:
+    image: redis:alpine
+    container_name: laravel-rust-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - default   # NOT on fotec_infra_cloud_network: fotec's redis has the alias "redis" there
+
+  queue:
+    image: laravel-rust-app   # same image as app; no separate build
+    container_name: laravel-rust-queue
+    restart: unless-stopped
+    working_dir: /var/www/laravel/laravel
+    user: dev
+    command: ["php", "artisan", "queue:work", "redis", "--tries=3", "--timeout=90"]
+    volumes:
+      - ./:/var/www
+      - ./docker/php/php.ini:/usr/local/etc/php/conf.d/zz-custom.ini:ro
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - default
+      - fotec_infra_cloud_network   # MySQL + mailpit
+
+  rust-gateway:
+    image: laravel-rust-app   # same image as app; cargo is installed there
+    container_name: laravel-rust-gateway
+    restart: unless-stopped
+    working_dir: /var/www/rust/webhook-gateway
+    user: dev
+    command: ["cargo", "run", "--quiet"]
+    environment:
+      CARGO_HOME: /var/www/rust/.cargo
+      GATEWAY_PORT: 8090
+      REDIS_URL: redis://laravel-rust-redis:6379
+      WEBHOOK_QUEUE: webhook:inbound
+      ZERNIO_WEBHOOK_SECRET: dev-secret
+      RUST_LOG: info
+    ports:
+      - "8090:8090"
+    volumes:
+      - ./:/var/www
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - default
+
 volumes:
   cargo-registry:
+  redis-data:
 
 networks:
   fotec_infra_cloud_network:
