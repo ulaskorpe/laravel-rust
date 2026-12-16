@@ -18,6 +18,8 @@ return new class extends Migration
             $table->string('channel', 20);
             $table->string('name');
             $table->string('external_account_id');
+            $table->string('account_identifier')->nullable();
+            $table->string('account_name')->nullable();
             $table->text('credentials')->nullable();
             $table->text('webhook_secret')->nullable();
             $table->string('status', 20)->default('active');

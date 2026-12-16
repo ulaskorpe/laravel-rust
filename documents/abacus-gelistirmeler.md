@@ -75,7 +75,8 @@ sha256=50561cc85a874277f033349727a9f4ac679755250cb4f2b5baea7feba88b78e2
 Bu değer `webhooks:sign` ve `openssl` ile aynı çıktı; gateway'e gönderildiğinde `202` döndü.
 
 Laravel `.env` içindeki `ZERNIO_WEBHOOK_SECRET` (geliştirme varsayılanı `dev-secret`) ile
-`docker-compose.yml` içindeki `ZERNIO_WEBHOOK_SECRET` aynı olmalıdır.
+`docker-compose.yml` içindeki `ZERNIO_WEBHOOK_SECRET` aynı olmalıdır. **`integrations.webhook_secret`
+kolonu imza doğrulamasında kullanılmaz**; gateway yalnızca ortam değişkenini okur.
 
 Postman'de imzayı üretmenin üç yolu:
 
@@ -86,16 +87,20 @@ const signature = CryptoJS.HmacSHA256(pm.request.body.raw, '[REDACTED_SECRET:int
 pm.request.headers.upsert({ key: 'X-Zernio-Signature', value: 'sha256=' + signature });
 ```
 
-2. **Artisan komutu** — gövdeyi dosyaya yazıp imzayı alın:
+2. **Artisan komutu** — gövdeyi dosyaya yazmadan, doğrudan:
 
 ```bash
-docker compose exec -u dev app php artisan webhooks:sign /tmp/postman-wa.json
-# X-Zernio-Signature: sha256=50561cc8...
-# secret: dev-secret
-# bytes: 161
+docker compose exec -u dev app php artisan webhooks:sign \
+  --body='{"integration_id":1,"channel":"whatsapp","conversation":{"id":"wa-1","contact":{"id":"c-1","name":"Test"}},"message":{"id":"m-1","type":"text","text":"Merhaba"}}' \
+  --header
+# sha256=50561cc85a874277f033349727a9f4ac679755250cb4f2b5baea7feba88b78e2
+```
 
-# sadece header değeri:
-docker compose exec -u dev app php artisan webhooks:sign /tmp/postman-wa.json --header
+Dosyadan okumak için (dosya **container içinde** olmalı):
+
+```bash
+docker compose cp ./govde.json app:/tmp/govde.json
+docker compose exec -u dev app php artisan webhooks:sign /tmp/govde.json --header
 ```
 
 3. **openssl**:
@@ -115,10 +120,13 @@ Sahiplik **user** seviyesindedir. Customer ve company, `user.company` üzerinden
 ```
 customers 1 ─── n companies 1 ─── n users
                                       │
-                                      ├── n integrations ──┐
-                                      ├── n contacts ──────┤
-                                      └── n conversations ─┴── n messages
+                                      ├── n integrations ──┬── n contacts
+                                      │                    └── n conversations ── n messages
+                                      └── n conversations
 ```
+
+`contacts` tablosunda `user_id` yoktur; sahibi `contacts.integration_id → integrations.user_id`
+zinciriyle bulunur. `channel` ve `source` da tabloda tutulmaz, `integrations.channel` üzerinden gelir.
 
 #### `integrations`
 Bir kullanıcının bağlı kanal hesabı.
@@ -142,25 +150,23 @@ Bir kullanıcının bağlı kanal hesabı.
 Unique: `(provider, external_account_id)`. Index: `(user_id, channel)`.
 
 #### `contacts`
-Kanaldan gelen kişi.
+Kanaldan gelen kişi. Kanal bilgisi `integration` üzerinden gelir; tabloda `channel` / `source` yoktur.
 
 | Alan | Tip | Açıklama |
 |---|---|---|
 | `id` | bigint | PK |
-| `user_id` | FK → users | Kişinin bağlı olduğu kullanıcı |
-| `channel` | string(20) | Kaynak kanal |
+| `integration_id` | FK → integrations | Kişinin geldiği kanal hesabı (sahip: `integration.user_id`) |
 | `external_id` | string | Kanaldaki kişi kimliği (telefon, IG id, TG id) |
 | `full_name` | string, null | Ad |
 | `phone` | string(32), null | Telefon |
 | `email` | string, null | E-posta |
-| `source` | string(20) | İlk temas kanalı |
 | `status` | string(20) | `lead`, `prospect`, `customer`, `lost` |
 | `tags` | json, null | Etiketler |
 | `notes` | text, null | Notlar |
 | `last_seen_at` | timestamp, null | Son görülme |
 | `created_at`, `updated_at`, `deleted_at` | | Soft delete |
 
-Unique: `(user_id, channel, external_id)`.
+Unique: `(integration_id, external_id)`.
 
 #### `conversations`
 Kişiyle açılan diyalog.

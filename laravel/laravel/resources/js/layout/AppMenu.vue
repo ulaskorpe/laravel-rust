@@ -7,9 +7,9 @@ const { t } = useI18n();
 
 const items = computed(() => [
     { label: t('menu.dashboard'), icon: 'pi pi-fw pi-home', to: '/' },
-    { label: t('menu.users'), icon: 'pi pi-fw pi-users', to: '/users' },
+    { label: t('menu.customers'), icon: 'pi pi-fw pi-briefcase', to: '/customers' },
     { label: t('menu.companies'), icon: 'pi pi-fw pi-building', to: '/companies' },
-    { label: t('menu.customers'), icon: 'pi pi-fw pi-briefcase', to: '/customers' }
+    { label: t('menu.users'), icon: 'pi pi-fw pi-users', to: '/users' }
 ]);
 </script>
 

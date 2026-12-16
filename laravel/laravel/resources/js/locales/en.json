@@ -141,6 +141,8 @@
         "suspended": "User suspended.",
         "unsuspended": "User unsuspended.",
         "passwordHint": "Leave blank to keep the current password.",
+        "pickCustomerFirst": "Select a customer first.",
+        "companyRequired": "A company is required.",
         "statusInfo": "An account cannot sign in while it, its company or its customer is suspended.",
         "suspendedViaParent": "This account is suspended through its company or customer. Unsuspend it there.",
         "viewCompany": "Open company",

@@ -109,6 +109,36 @@ class AuthenticationTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_session_payload_names_the_company_used_in_the_panel_title(): void
+    {
+        $company = Company::factory()->create(['name' => 'Northwind']);
+        $admin = User::factory()->for($company)->create([
+            'email' => 'ada@example.com',
+            'password' => 'password',
+        ]);
+        $admin->assignRole(Role::findByName(RoleEnum::Admin->value));
+
+        $this->postJson('/api/login', [
+            'email' => 'ada@example.com',
+            'password' => 'password',
+        ])->assertOk()
+            ->assertJsonPath('user.company.name', 'Northwind');
+
+        $this->postJson('/api/logout')->assertOk();
+
+        $superAdmin = User::factory()->create([
+            'email' => 'root@example.com',
+            'password' => 'password',
+        ]);
+        $superAdmin->assignRole(Role::findByName(RoleEnum::SuperAdmin->value));
+
+        $this->postJson('/api/login', [
+            'email' => 'root@example.com',
+            'password' => 'password',
+        ])->assertOk()
+            ->assertJsonPath('user.company', null);
+    }
+
     public function test_authenticated_user_can_sign_out(): void
     {
         $admin = $this->userWithRole(RoleEnum::Admin);

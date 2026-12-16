@@ -2,15 +2,15 @@
 
 namespace App\Models;
 
-use App\Enums\Channel;
 use App\Enums\ContactStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOneThrough;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
-#[Fillable(['user_id', 'channel', 'external_id', 'full_name', 'phone', 'email', 'source', 'status', 'tags', 'notes', 'last_seen_at'])]
+#[Fillable(['integration_id', 'external_id', 'full_name', 'phone', 'email', 'status', 'tags', 'notes', 'last_seen_at'])]
 class Contact extends Model
 {
     use SoftDeletes;
@@ -21,8 +21,6 @@ class Contact extends Model
     protected function casts(): array
     {
         return [
-            'channel' => Channel::class,
-            'source' => Channel::class,
             'status' => ContactStatus::class,
             'tags' => 'array',
             'last_seen_at' => 'datetime',
@@ -30,11 +28,26 @@ class Contact extends Model
     }
 
     /**
-     * @return BelongsTo<User, $this>
+     * @return BelongsTo<Integration, $this>
      */
-    public function user(): BelongsTo
+    public function integration(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(Integration::class);
+    }
+
+    /**
+     * @return HasOneThrough<User, Integration, $this>
+     */
+    public function user(): HasOneThrough
+    {
+        return $this->hasOneThrough(
+            User::class,
+            Integration::class,
+            'id',
+            'id',
+            'integration_id',
+            'user_id',
+        );
     }
 
     /**

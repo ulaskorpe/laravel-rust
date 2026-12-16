@@ -52,14 +52,12 @@ class WebhookProcessor
 
             $contact = Contact::query()->firstOrCreate(
                 [
-                    'user_id' => $integration->user_id,
-                    'channel' => $channel,
+                    'integration_id' => $integration->id,
                     'external_id' => $contactData['external_id'],
                 ],
                 [
                     'full_name' => $contactData['name'] ?? null,
                     'phone' => $contactData['phone'] ?? null,
-                    'source' => $channel,
                     'status' => ContactStatus::Lead,
                     'last_seen_at' => $sentAt,
                 ],

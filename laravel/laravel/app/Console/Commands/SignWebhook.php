@@ -12,7 +12,8 @@ class SignWebhook extends Command
      * @var string
      */
     protected $signature = 'webhooks:sign
-        {file : Path to a JSON file containing the exact request body}
+        {file? : Path to a JSON file containing the exact request body}
+        {--body= : Inline JSON body instead of a file}
         {--header : Print only the header value}';
 
     /**
@@ -22,15 +23,27 @@ class SignWebhook extends Command
 
     public function handle(WebhookSigner $signer): int
     {
-        $path = (string) $this->argument('file');
+        $inline = $this->option('body');
+        $path = $this->argument('file');
 
-        if (! File::exists($path)) {
-            $this->error("File not found: {$path}");
+        if ($inline === null && $path === null) {
+            $this->error('Provide a file argument or --body=<json>.');
 
             return self::FAILURE;
         }
 
-        $body = File::get($path);
+        if ($inline !== null) {
+            $body = (string) $inline;
+        } else {
+            if (! File::exists((string) $path)) {
+                $this->error("File not found: {$path}");
+
+                return self::FAILURE;
+            }
+
+            $body = File::get((string) $path);
+        }
+
         $signature = $signer->sign($body);
 
         if ($this->option('header')) {

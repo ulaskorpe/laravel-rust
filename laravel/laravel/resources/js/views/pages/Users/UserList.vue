@@ -41,9 +41,15 @@ const roles = computed(() => [
 
 const filterCompanies = computed(() => companies.value.filter((company) => !superAdmin.value || !customerId.value || company.customer?.id === customerId.value));
 
+const companyLocked = computed(() => superAdmin.value && !form.value.customer_id);
+
 const formCompanies = computed(() => {
-    if (!superAdmin.value || !form.value.customer_id) {
+    if (!superAdmin.value) {
         return companies.value;
+    }
+
+    if (!form.value.customer_id) {
+        return [];
     }
 
     return companies.value.filter((company) => company.customer?.id === form.value.customer_id);
@@ -89,8 +95,17 @@ function onFormCustomerChange() {
 }
 
 async function save() {
-    saving.value = true;
     fieldErrors.value = {};
+
+    if (!form.value.company_id) {
+        fieldErrors.value = {
+            company_id: [companyLocked.value ? t('users.pickCustomerFirst') : t('users.companyRequired')]
+        };
+
+        return;
+    }
+
+    saving.value = true;
 
     try {
         await apiSend('/api/users', 'POST', {
@@ -143,11 +158,11 @@ onMounted(async () => {
             <Column :header="t('fields.role')">
                 <template #body="{ data }">{{ roleLabel(data.roles) }}</template>
             </Column>
-            <Column :header="t('fields.company')">
-                <template #body="{ data }">{{ data.company?.name }}</template>
-            </Column>
             <Column v-if="superAdmin" :header="t('fields.customer')">
                 <template #body="{ data }">{{ data.customer?.name }}</template>
+            </Column>
+            <Column :header="t('fields.company')">
+                <template #body="{ data }">{{ data.company?.name }}</template>
             </Column>
             <Column :header="t('fields.actions')" style="width: 8rem">
                 <template #body="{ data }">
@@ -184,7 +199,7 @@ onMounted(async () => {
             </div>
             <div class="flex flex-col gap-2">
                 <label for="user-company">{{ t('fields.company') }}</label>
-                <Select id="user-company" v-model="form.company_id" :options="formCompanies" optionLabel="name" optionValue="id" filter :placeholder="t('fields.company')" />
+                <Select id="user-company" v-model="form.company_id" :options="formCompanies" optionLabel="name" optionValue="id" filter :disabled="companyLocked" :placeholder="companyLocked ? t('users.pickCustomerFirst') : t('fields.company')" />
                 <small v-if="fieldErrors.company_id" class="text-red-500">{{ fieldErrors.company_id[0] }}</small>
             </div>
             <div class="flex flex-col gap-2">

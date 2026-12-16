@@ -35,8 +35,7 @@ class WebhookProcessorTest extends TestCase
         $this->assertSame(Channel::WhatsApp, $conversation->channel);
         $this->assertSame($this->admin->id, $conversation->user_id);
         $this->assertDatabaseHas('contacts', [
-            'user_id' => $this->admin->id,
-            'channel' => 'whatsapp',
+            'integration_id' => $conversation->integration_id,
             'external_id' => '905551112233',
             'full_name' => 'Ayse Yilmaz',
         ]);

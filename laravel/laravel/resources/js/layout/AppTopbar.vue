@@ -1,11 +1,12 @@
 <script setup>
 import BrandLogo from '@/components/BrandLogo.vue';
 import { saveAppearance } from '@/appearance';
-import { useAuth } from '@/auth';
+import { panelTitle, useAuth } from '@/auth';
 import LanguageSwitch from '@/components/LanguageSwitch.vue';
 import NotificationsMenu from '@/components/NotificationsMenu.vue';
 import UserMenu from '@/components/UserMenu.vue';
 import { useLayout } from '@/layout/composables/layout';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import AppConfigurator from './AppConfigurator.vue';
@@ -13,7 +14,8 @@ import AppConfigurator from './AppConfigurator.vue';
 const { t } = useI18n();
 
 const { toggleMenu, toggleDarkMode, isDarkTheme } = useLayout();
-const { logout } = useAuth();
+const { user, logout } = useAuth();
+const heading = computed(() => panelTitle(user.value));
 const router = useRouter();
 
 function onDarkMode() {
@@ -35,6 +37,7 @@ async function signOut() {
             </button>
             <router-link to="/" class="layout-topbar-logo">
                 <BrandLogo />
+                <span class="layout-topbar-title">{{ heading }}</span>
             </router-link>
         </div>
 

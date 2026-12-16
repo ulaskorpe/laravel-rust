@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -81,7 +82,7 @@ class User extends Authenticatable
     }
 
     /**
-     * @return array{id: int, name: string, email: string, roles: array<int, string>, settings: array{appearance: array{color: string, surface: string|null, preset: string, menu_mode: string, dark_light: string}, lang: string, avatar_url: string|null}}
+     * @return array{id: int, name: string, email: string, roles: array<int, string>, company: array{id: int, name: string}|null, settings: array{appearance: array{color: string, surface: string|null, preset: string, menu_mode: string, dark_light: string}, lang: string, avatar_url: string|null}}
      */
     public function toSessionArray(): array
     {
@@ -90,11 +91,17 @@ class User extends Authenticatable
             'lang' => 'en',
         ]);
 
+        $this->loadMissing('company:id,name');
+
         return [
             'id' => $this->id,
             'name' => $this->name,
             'email' => $this->email,
             'roles' => $this->getRoleNames()->values()->all(),
+            'company' => $this->company === null ? null : [
+                'id' => $this->company->id,
+                'name' => $this->company->name,
+            ],
             'settings' => $setting->toSettingsArray(),
         ];
     }
@@ -156,11 +163,16 @@ class User extends Authenticatable
     }
 
     /**
-     * @return HasMany<Contact, $this>
+     * @return HasManyThrough<Contact, Integration, $this>
      */
-    public function contacts(): HasMany
+    public function contacts(): HasManyThrough
     {
-        return $this->hasMany(Contact::class);
+        return $this->hasManyThrough(
+            Contact::class,
+            Integration::class,
+            'user_id',
+            'integration_id',
+        );
     }
 
     /**

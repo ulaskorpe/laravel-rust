@@ -73,7 +73,7 @@ class AuthenticatedSessionController extends Controller
     }
 
     /**
-     * @return array{id: int, name: string, email: string, roles: array<int, string>, settings: array{appearance: array{color: string, surface: string|null, preset: string, menu_mode: string, dark_light: string}, lang: string, avatar_url: string|null}}
+     * @return array{id: int, name: string, email: string, roles: array<int, string>, company: array{id: int, name: string}|null, settings: array{appearance: array{color: string, surface: string|null, preset: string, menu_mode: string, dark_light: string}, lang: string, avatar_url: string|null}}
      */
     private function userPayload(User $user): array
     {

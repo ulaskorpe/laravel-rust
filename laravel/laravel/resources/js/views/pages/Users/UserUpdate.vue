@@ -32,9 +32,15 @@ const roles = computed(() => [
     { label: t('roles.user'), value: 'user' }
 ]);
 
+const companyLocked = computed(() => superAdmin.value && !form.value.customer_id);
+
 const formCompanies = computed(() => {
-    if (!superAdmin.value || !form.value.customer_id) {
+    if (!superAdmin.value) {
         return companies.value;
+    }
+
+    if (!form.value.customer_id) {
+        return [];
     }
 
     return companies.value.filter((company) => company.customer?.id === form.value.customer_id);
@@ -119,9 +125,18 @@ function onCustomerChange() {
 }
 
 async function save() {
-    saving.value = true;
     fieldErrors.value = {};
     error.value = '';
+
+    if (!form.value.company_id) {
+        fieldErrors.value = {
+            company_id: [companyLocked.value ? t('users.pickCustomerFirst') : t('users.companyRequired')]
+        };
+
+        return;
+    }
+
+    saving.value = true;
 
     const payload = {
         name: form.value.name,
@@ -208,7 +223,7 @@ onMounted(async () => {
                         </div>
                         <div class="flex flex-col gap-2">
                             <label for="user-company">{{ t('fields.company') }}</label>
-                            <Select id="user-company" v-model="form.company_id" :options="formCompanies" optionLabel="name" optionValue="id" filter :placeholder="t('fields.company')" />
+                            <Select id="user-company" v-model="form.company_id" :options="formCompanies" optionLabel="name" optionValue="id" filter :disabled="companyLocked" :placeholder="companyLocked ? t('users.pickCustomerFirst') : t('fields.company')" />
                             <small v-if="fieldErrors.company_id" class="text-red-500">{{ fieldErrors.company_id[0] }}</small>
                         </div>
                         <div class="flex flex-col gap-2">
@@ -225,15 +240,15 @@ onMounted(async () => {
                 <TabPanel value="company">
                     <p v-if="!record.company" class="text-muted-color">{{ t('users.noCompany') }}</p>
                     <dl v-else class="grid grid-cols-2 gap-y-2 gap-x-4 max-w-xl">
-                        <dt class="text-muted-color">{{ t('fields.company') }}</dt>
-                        <dd>
-                            <router-link :to="{ name: 'companies.edit', params: { id: record.company.id } }" class="font-medium hover:underline">{{ record.company.name }}</router-link>
-                            <Tag v-if="suspension.company" class="ml-2" :value="t('status.suspended')" severity="danger" />
-                        </dd>
                         <dt class="text-muted-color">{{ t('fields.customer') }}</dt>
                         <dd>
                             <router-link v-if="record.customer" :to="{ name: 'customers.edit', params: { id: record.customer.id } }" class="font-medium hover:underline">{{ record.customer.name }}</router-link>
                             <Tag v-if="suspension.customer" class="ml-2" :value="t('status.suspended')" severity="danger" />
+                        </dd>
+                        <dt class="text-muted-color">{{ t('fields.company') }}</dt>
+                        <dd>
+                            <router-link :to="{ name: 'companies.edit', params: { id: record.company.id } }" class="font-medium hover:underline">{{ record.company.name }}</router-link>
+                            <Tag v-if="suspension.company" class="ml-2" :value="t('status.suspended')" severity="danger" />
                         </dd>
                     </dl>
                 </TabPanel>
@@ -270,10 +285,10 @@ onMounted(async () => {
                         <dd>{{ roleLabel(record.roles) }}</dd>
                         <dt class="text-muted-color">{{ t('fields.account') }}</dt>
                         <dd>{{ suspension.user ? `${t('status.suspended')} · ${formatDateTime(suspension.user)}` : t('status.notSuspended') }}</dd>
-                        <dt class="text-muted-color">{{ t('fields.company') }}</dt>
-                        <dd>{{ suspension.company ? `${t('status.suspended')} · ${formatDateTime(suspension.company)}` : t('status.notSuspended') }}</dd>
                         <dt class="text-muted-color">{{ t('fields.customer') }}</dt>
                         <dd>{{ suspension.customer ? `${t('status.suspended')} · ${formatDateTime(suspension.customer)}` : t('status.notSuspended') }}</dd>
+                        <dt class="text-muted-color">{{ t('fields.company') }}</dt>
+                        <dd>{{ suspension.company ? `${t('status.suspended')} · ${formatDateTime(suspension.company)}` : t('status.notSuspended') }}</dd>
                         <dt class="text-muted-color">{{ t('fields.createdAt') }}</dt>
                         <dd>{{ formatDateTime(record.created_at) }}</dd>
                         <dt class="text-muted-color">{{ t('fields.emailVerifiedAt') }}</dt>

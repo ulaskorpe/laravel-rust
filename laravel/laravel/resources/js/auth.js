@@ -19,6 +19,22 @@ export function isSuperAdmin(account = user.value) {
     return (account?.roles ?? []).includes('super-admin');
 }
 
+export const panelBaseTitle = 'KRP Admin Panel / Yönetim Paneli';
+
+export function panelTitle(account = user.value) {
+    if (isSuperAdmin(account)) {
+        return `${panelBaseTitle} — super-admin`;
+    }
+
+    const companyName = account?.company?.name;
+
+    if (companyName) {
+        return `${panelBaseTitle} — ${companyName}`;
+    }
+
+    return panelBaseTitle;
+}
+
 function firstError(data) {
     const errors = data?.errors ?? {};
 

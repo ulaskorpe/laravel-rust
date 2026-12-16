@@ -104,11 +104,9 @@ class ConversationTest extends TestCase
         ]);
 
         $contact = Contact::query()->create([
-            'user_id' => $owner->id,
-            'channel' => $channel,
+            'integration_id' => $integration->id,
             'external_id' => 'contact-'.$externalId,
             'full_name' => $name,
-            'source' => $channel,
             'status' => 'lead',
         ]);
 

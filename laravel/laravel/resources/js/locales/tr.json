@@ -141,6 +141,8 @@
         "suspended": "Kullanıcı askıya alındı.",
         "unsuspended": "Kullanıcı askıdan çıkarıldı.",
         "passwordHint": "Mevcut şifreyi korumak için boş bırakın.",
+        "pickCustomerFirst": "Önce müşteri seçin.",
+        "companyRequired": "Şirket seçilmelidir.",
         "statusInfo": "Hesap, kendisi, şirketi veya müşterisi askıdayken giriş yapamaz.",
         "suspendedViaParent": "Bu hesap şirketi veya müşterisi üzerinden askıda. Askıyı oradan kaldırın.",
         "viewCompany": "Şirketi aç",

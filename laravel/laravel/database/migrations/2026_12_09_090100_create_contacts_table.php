@@ -13,13 +13,11 @@ return new class extends Migration
     {
         Schema::create('contacts', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete();
-            $table->string('channel', 20);
+            $table->foreignId('integration_id')->constrained()->cascadeOnDelete();
             $table->string('external_id');
             $table->string('full_name')->nullable();
             $table->string('phone', 32)->nullable();
             $table->string('email')->nullable();
-            $table->string('source', 20)->default('whatsapp');
             $table->string('status', 20)->default('lead');
             $table->json('tags')->nullable();
             $table->text('notes')->nullable();
@@ -27,7 +25,7 @@ return new class extends Migration
             $table->timestamps();
             $table->softDeletes();
 
-            $table->unique(['user_id', 'channel', 'external_id']);
+            $table->unique(['integration_id', 'external_id']);
         });
     }
 
