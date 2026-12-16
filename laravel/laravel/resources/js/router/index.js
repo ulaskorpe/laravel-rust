@@ -1,4 +1,4 @@
-import { isStaff, isSuperAdmin, useAuth } from '@/auth';
+import { canEnterPanel, isStaff, isSuperAdmin, useAuth } from '@/auth';
 import AppLayout from '@/layout/AppLayout.vue';
 import { createRouter, createWebHistory } from 'vue-router';
 
@@ -36,6 +36,17 @@ const router = createRouter({
                     name: 'companies.edit',
                     props: true,
                     component: () => import('@/views/pages/Companies/CompanyUpdate.vue')
+                },
+                {
+                    path: '/websites',
+                    name: 'websites.index',
+                    component: () => import('@/views/pages/WebSites/WebsiteList.vue')
+                },
+                {
+                    path: '/websites/:id(\\d+)/edit',
+                    name: 'websites.edit',
+                    props: true,
+                    component: () => import('@/views/pages/WebSites/WebsiteUpdate.vue')
                 },
                 {
                     path: '/users',
@@ -221,11 +232,15 @@ router.beforeEach(async (to) => {
             return true;
         }
 
-        return isStaff(account) ? { name: 'dashboard' } : { name: 'accessDenied' };
+        if (!canEnterPanel(account)) {
+            return { name: 'accessDenied' };
+        }
+
+        return isStaff(account) ? { name: 'dashboard' } : { name: 'websites.index' };
     }
 
-    if (to.name === 'accessDenied' && account && isStaff(account)) {
-        return { name: 'dashboard' };
+    if (to.name === 'accessDenied' && account && canEnterPanel(account)) {
+        return isStaff(account) ? { name: 'dashboard' } : { name: 'websites.index' };
     }
 
     if (!to.meta.requiresStaff) {
@@ -236,8 +251,12 @@ router.beforeEach(async (to) => {
         return { name: 'login', query: { redirect: to.fullPath } };
     }
 
-    if (!isStaff(account)) {
+    if (!canEnterPanel(account)) {
         return { name: 'accessDenied' };
+    }
+
+    if (!isStaff(account) && !['websites.index', 'websites.edit', 'profile', 'settings'].includes(to.name)) {
+        return { name: 'websites.index' };
     }
 
     if (to.meta.requiresSuperAdmin && !isSuperAdmin(account)) {

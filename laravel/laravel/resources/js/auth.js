@@ -8,11 +8,18 @@ const ready = ref(false);
 let pending = null;
 
 const staffRoles = ['super-admin', 'admin'];
+const panelRoles = ['super-admin', 'admin', 'user'];
 
 export function isStaff(account = user.value) {
     const roles = account?.roles ?? [];
 
     return staffRoles.some((role) => roles.includes(role));
+}
+
+export function canEnterPanel(account = user.value) {
+    const roles = account?.roles ?? [];
+
+    return panelRoles.some((role) => roles.includes(role));
 }
 
 export function isSuperAdmin(account = user.value) {

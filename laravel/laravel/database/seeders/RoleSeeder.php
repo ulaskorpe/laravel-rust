@@ -29,12 +29,23 @@ class RoleSeeder extends Seeder
             Role::findOrCreate($role->value);
         }
 
+        // Admin keeps website create/delete (websites.manage). Customer records stay with super-admin.
         $adminPermissions = $permissions->reject(
             fn (PermissionModel $permission): bool => $permission->name === PermissionEnum::CustomersManage->value,
         );
 
+        // A user can open assigned websites and save their data, and cannot create one.
+        $userPermissions = $viewOnly
+            ->reject(fn (PermissionModel $permission): bool => $permission->name === PermissionEnum::WebsitesManage->value)
+            ->push(
+                $permissions->first(
+                    fn (PermissionModel $permission): bool => $permission->name === PermissionEnum::WebsitesUpdate->value,
+                ),
+            )
+            ->filter();
+
         Role::findByName(RoleEnum::SuperAdmin->value)->syncPermissions($permissions);
         Role::findByName(RoleEnum::Admin->value)->syncPermissions($adminPermissions);
-        Role::findByName(RoleEnum::User->value)->syncPermissions($viewOnly);
+        Role::findByName(RoleEnum::User->value)->syncPermissions($userPermissions);
     }
 }

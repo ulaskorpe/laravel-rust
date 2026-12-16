@@ -42,4 +42,12 @@ class Company extends Model
     {
         return $this->hasMany(User::class);
     }
+
+    /**
+     * @return HasMany<WebSite, $this>
+     */
+    public function websites(): HasMany
+    {
+        return $this->hasMany(WebSite::class);
+    }
 }

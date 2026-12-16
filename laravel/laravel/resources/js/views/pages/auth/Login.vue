@@ -1,7 +1,7 @@
 <script setup>
 import BrandLogo from '@/components/BrandLogo.vue';
 import { safeRedirect } from '@/router';
-import { isStaff, useAuth } from '@/auth';
+import { canEnterPanel, isStaff, useAuth } from '@/auth';
 import FloatingConfigurator from '@/components/FloatingConfigurator.vue';
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -30,8 +30,13 @@ async function submit() {
             remember: checked.value
         });
 
-        if (!isStaff(account)) {
+        if (!canEnterPanel(account)) {
             await router.push({ name: 'accessDenied' });
+            return;
+        }
+
+        if (!isStaff(account)) {
+            await router.push({ name: 'websites.index' });
             return;
         }
 

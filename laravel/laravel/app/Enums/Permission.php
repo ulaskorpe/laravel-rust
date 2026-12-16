@@ -16,6 +16,10 @@ enum Permission: string
     case UsersManage = 'users.manage';
     case UsersSuspend = 'users.suspend';
 
+    case WebsitesView = 'websites.view';
+    case WebsitesManage = 'websites.manage';
+    case WebsitesUpdate = 'websites.update';
+
     case ConversationsView = 'conversations.view';
 
     /**

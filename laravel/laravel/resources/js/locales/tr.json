@@ -3,7 +3,8 @@
         "dashboard": "Panel",
         "users": "Kullanıcılar",
         "companies": "Şirketler",
-        "customers": "Müşteriler"
+        "customers": "Müşteriler",
+        "websites": "Web siteleri"
     },
     "topbar": {
         "notifications": "Bildirimler",
@@ -84,6 +85,7 @@
     "fields": {
         "name": "Ad",
         "email": "E-posta",
+        "domain": "Domain",
         "password": "Şifre",
         "role": "Rol",
         "company": "Şirket",
@@ -132,6 +134,61 @@
         "unsuspended": "Şirket askıdan çıkarıldı.",
         "customerInfo": "Bu şirketin bağlı olduğu müşteri."
     },
+    "websites": {
+        "title": "Web siteleri",
+        "create": "Yeni web sitesi",
+        "edit": "Web sitesi düzenle",
+        "empty": "Web sitesi bulunamadı.",
+        "saved": "Web sitesi kaydedildi.",
+        "deleted": "Web sitesi silindi.",
+        "companyLocked": "Şirket bilgisi güncellenemez.",
+        "domainLocked": "Domain bilgisi güncellenemez.",
+        "allowComments": "Yorumlara izin ver",
+        "logo": "Site logosu",
+        "logoHint": "JPG, PNG, WEBP ve GIF kabul edilir.",
+        "banner": "Site banner",
+        "files": "Dosyalar",
+        "filesHint": "Dosya bu site için saklanır ve herkese açık adresinden açılır.",
+        "thumbs": "Ek küçük resim ölçüleri",
+        "thumbsHint": "Ölçü eklenmezse 200×200 bir küçük resim oluşur. Ölçü eklerseniz sonraki yüklemede yalnızca onlar kullanılır. Eklenen ölçünün adı değiştirilemez. Ölçü silinince o adla üretilmiş dosyalar da silinir. Ad yalnızca harf, rakam, tire ve alt çizgi içerebilir.",
+        "thumbName": "Ad",
+        "addThumb": "Ölçü ekle",
+        "chooseFile": "Dosya seç",
+        "noFile": "Dosya seçilmedi",
+        "languages": "Desteklenen diller",
+        "languagesHint": "Website için desteklenen dilleri seçin.",
+        "allowedUsers": "Yetkili yöneticiler",
+        "allowedUsersHint": "Bu şirkete ait admin rolündeki kullanıcılar arasından seçilir.",
+        "phone": "Telefon",
+        "address": "Adres",
+        "location": "Konum",
+        "locationHint": "Konum için haritaya tıklayın veya işaretçiyi sürükleyin.",
+        "mapLoading": "Harita yükleniyor.",
+        "mapFailed": "Harita yüklenemedi.",
+        "suspendSite": "Siteyi askıya al",
+        "latitude": "Enlem",
+        "longitude": "Boylam",
+        "seoTitle": "Başlık",
+        "keywords": "Anahtar kelimeler",
+        "description": "Açıklama",
+        "active": "Aktif",
+        "statuses": {
+            "online": "Yayında",
+            "under_construction": "Yapım aşamasında",
+            "maintenance_phase": "Bakım aşaması",
+            "suspended": "Askıya alınmış"
+        },
+        "statusLocked": "Askıya alınmış bir siteyi yalnızca super admin değiştirebilir.",
+        "statusBg": "Arka plan görseli",
+        "text": "Metin",
+        "searchDomain": "Domain ara",
+        "tabInfo": "Bilgiler",
+        "tabSettings": "Site ayarları",
+        "tabContact": "İletişim bilgileri",
+        "tabSocial": "Sosyal medya",
+        "tabSeo": "SEO bilgileri",
+        "tabStatus": "Site durum"
+    },
     "users": {
         "title": "Kullanıcılar",
         "create": "Yeni kullanıcı",
@@ -153,7 +210,8 @@
     "confirm": {
         "header": "Onay",
         "suspend": "{name} askıya alınsın mı?",
-        "unsuspend": "{name} askıdan çıkarılsın mı?"
+        "unsuspend": "{name} askıdan çıkarılsın mı?",
+        "delete": "{name} silinsin mi?"
     },
     "errors": {
         "load": "Kayıtlar yüklenemedi.",

@@ -5,9 +5,11 @@ use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\MediaController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\WebsiteController;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/api/login', [AuthenticatedSessionController::class, 'store'])
@@ -85,6 +87,27 @@ Route::middleware(['auth', 'permission:users.suspend'])->group(function () {
 Route::middleware(['auth', 'permission:users.view'])->group(function () {
     Route::get('/api/users', [UserController::class, 'index'])->name('users.index');
     Route::get('/api/users/{user}', [UserController::class, 'show'])->name('users.show');
+});
+
+Route::middleware(['auth', 'permission:websites.manage'])->group(function () {
+    Route::post('/api/websites', [WebsiteController::class, 'store'])->name('websites.store');
+    Route::delete('/api/websites/{website}', [WebsiteController::class, 'destroy'])->name('websites.destroy');
+});
+
+Route::middleware(['auth', 'permission:websites.update'])->group(function () {
+    Route::put('/api/websites/{website}', [WebsiteController::class, 'update'])->name('websites.update');
+    Route::post('/api/websites/{website}/logo', [WebsiteController::class, 'logo'])->name('websites.logo');
+    Route::get('/api/websites/{website}/media', [MediaController::class, 'index'])->name('websites.media.index');
+    Route::post('/api/websites/{website}/media', [MediaController::class, 'store'])->name('websites.media.store');
+});
+
+Route::get('/media/{media}', [MediaController::class, 'show'])
+    ->whereNumber('media')
+    ->name('media.show');
+
+Route::middleware(['auth', 'permission:websites.view'])->group(function () {
+    Route::get('/api/websites', [WebsiteController::class, 'index'])->name('websites.index');
+    Route::get('/api/websites/{website}', [WebsiteController::class, 'show'])->name('websites.show');
 });
 
 Route::view('/auth/login', 'app')

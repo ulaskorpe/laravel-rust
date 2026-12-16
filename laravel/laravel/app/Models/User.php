@@ -137,6 +137,30 @@ class User extends Authenticatable
     /**
      * @return Builder<User>
      */
+    /**
+     * Super-admin sees every website. An admin sees the websites of their
+     * customer's companies. A user sees only websites that list their id.
+     *
+     * @return Builder<WebSite>
+     */
+    public function visibleWebsites(): Builder
+    {
+        $query = WebSite::query();
+
+        if ($this->isSuperAdmin()) {
+            return $query;
+        }
+
+        if ($this->hasRole(Role::Admin)) {
+            return $query->whereIn('company_id', $this->visibleCompanies()->select('id'));
+        }
+
+        return $query->whereJsonContains('allowed_users', $this->id);
+    }
+
+    /**
+     * @return Builder<User>
+     */
     public function visibleUsers(): Builder
     {
         $query = static::query()->whereNotNull('company_id');

@@ -3,7 +3,8 @@
         "dashboard": "Dashboard",
         "users": "Users",
         "companies": "Companies",
-        "customers": "Customers"
+        "customers": "Customers",
+        "websites": "Websites"
     },
     "topbar": {
         "notifications": "Notifications",
@@ -84,6 +85,7 @@
     "fields": {
         "name": "Name",
         "email": "Email",
+        "domain": "Domain",
         "password": "Password",
         "role": "Role",
         "company": "Company",
@@ -132,6 +134,61 @@
         "unsuspended": "Company unsuspended.",
         "customerInfo": "The customer this company belongs to."
     },
+    "websites": {
+        "title": "Websites",
+        "create": "New website",
+        "edit": "Edit website",
+        "empty": "No websites found.",
+        "saved": "Website saved.",
+        "deleted": "Website deleted.",
+        "companyLocked": "The company cannot be changed.",
+        "domainLocked": "The domain cannot be changed.",
+        "allowComments": "Allow comments",
+        "logo": "Site logo",
+        "logoHint": "JPG, PNG, WEBP and GIF files are accepted.",
+        "banner": "Site banner",
+        "files": "Files",
+        "filesHint": "The file is stored for this website and can be opened from its public address.",
+        "thumbs": "Extra thumbnail sizes",
+        "thumbsHint": "If no size is added, one 200×200 thumbnail is created. Sizes you add are used on the next upload instead, and only those. A name cannot be changed after it is added. Deleting a size removes the files created with that name. Names may only use letters, numbers, hyphens and underscores.",
+        "thumbName": "Name",
+        "addThumb": "Add size",
+        "chooseFile": "Choose file",
+        "noFile": "No file selected",
+        "languages": "Supported languages",
+        "languagesHint": "Choose the languages this website supports.",
+        "allowedUsers": "Authorized admins",
+        "allowedUsersHint": "Choose admins that belong to this company.",
+        "phone": "Phone",
+        "address": "Address",
+        "location": "Location",
+        "locationHint": "Click the map or drag the marker to set the location.",
+        "mapLoading": "Map is loading.",
+        "mapFailed": "The map could not be loaded.",
+        "suspendSite": "Suspend site",
+        "latitude": "Latitude",
+        "longitude": "Longitude",
+        "seoTitle": "Title",
+        "keywords": "Keywords",
+        "description": "Description",
+        "active": "Active",
+        "statuses": {
+            "online": "Online",
+            "under_construction": "Under construction",
+            "maintenance_phase": "Maintenance",
+            "suspended": "Suspended"
+        },
+        "statusLocked": "A suspended website can only be changed by a super admin.",
+        "statusBg": "Background image",
+        "text": "Text",
+        "searchDomain": "Search domain",
+        "tabInfo": "Details",
+        "tabSettings": "Site settings",
+        "tabContact": "Contact",
+        "tabSocial": "Social media",
+        "tabSeo": "SEO",
+        "tabStatus": "Site status"
+    },
     "users": {
         "title": "Users",
         "create": "New user",
@@ -153,7 +210,8 @@
     "confirm": {
         "header": "Confirm",
         "suspend": "Suspend {name}?",
-        "unsuspend": "Unsuspend {name}?"
+        "unsuspend": "Unsuspend {name}?",
+        "delete": "Delete {name}?"
     },
     "errors": {
         "load": "Could not load records.",
