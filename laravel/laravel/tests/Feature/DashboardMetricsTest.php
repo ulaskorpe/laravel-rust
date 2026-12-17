@@ -188,6 +188,51 @@ class DashboardMetricsTest extends TestCase
             ->assertJsonValidationErrors('country');
     }
 
+    public function test_place_chart_lists_countries_until_one_country_is_selected(): void
+    {
+        $query = [
+            'start' => '2026-12-01',
+            'end' => '2026-12-01',
+        ];
+
+        $this->actingAs($this->superAdmin)->getJson('/api/dashboard/counters?'.http_build_query($query))
+            ->assertOk()
+            ->assertJsonPath('breakdown', 'country')
+            ->assertJsonPath('places', [
+                ['label' => 'France', 'visits' => 9],
+                ['label' => 'Germany', 'visits' => 7],
+                ['label' => 'Turkey', 'visits' => 5],
+            ]);
+
+        $this->actingAs($this->superAdmin)->getJson('/api/dashboard/counters?'.http_build_query([
+            ...$query,
+            'customer_id' => $this->customer->id,
+        ]))->assertOk()
+            ->assertJsonPath('places', [
+                ['label' => 'Germany', 'visits' => 7],
+                ['label' => 'Turkey', 'visits' => 5],
+            ]);
+
+        $this->actingAs($this->superAdmin)->getJson('/api/dashboard/counters?'.http_build_query([
+            ...$query,
+            'country' => 'Turkey',
+        ]))->assertOk()
+            ->assertJsonPath('breakdown', 'city')
+            ->assertJsonPath('places', [
+                ['label' => 'Istanbul', 'visits' => 3],
+                ['label' => 'Ankara', 'visits' => 2],
+            ]);
+
+        $this->actingAs($this->superAdmin)->getJson('/api/dashboard/counters?'.http_build_query([
+            ...$query,
+            'country' => 'Turkey',
+            'city' => 'Istanbul',
+        ]))->assertOk()
+            ->assertJsonPath('series.0.visits', 3)
+            ->assertJsonPath('breakdown', 'city')
+            ->assertJsonPath('places.1.label', 'Ankara');
+    }
+
     public function test_dashboard_numbers_stay_cached_until_refresh_login_or_logout(): void
     {
         $metrics = app(DashboardMetrics::class);

@@ -154,6 +154,16 @@ export function applyPrimary(name) {
     applyTheme();
 }
 
+export function applyGuestAppearance() {
+    layoutConfig.primary = 'noir';
+    layoutConfig.surface = null;
+    layoutConfig.preset = 'Aura';
+    layoutConfig.menuMode = 'static';
+    layoutConfig.darkTheme = false;
+    document.documentElement.classList.toggle('app-dark', false);
+    applyTheme();
+}
+
 export function applyAppearance(appearance = {}) {
     if (primaryColors.some((color) => color.name === appearance.color)) {
         layoutConfig.primary = appearance.color;

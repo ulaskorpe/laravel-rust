@@ -221,27 +221,32 @@ const router = createRouter({
         {
             path: '/auth/login',
             name: 'login',
+            meta: { footer: false },
             component: () => import('@/views/pages/auth/Login.vue')
         },
         {
             path: '/auth/forgot-password',
             name: 'forgotPassword',
+            meta: { footer: false },
             component: () => import('@/views/pages/auth/ForgotPassword.vue')
         },
         {
             path: '/auth/reset-password/:token',
             name: 'resetPassword',
             props: true,
+            meta: { footer: false },
             component: () => import('@/views/pages/auth/ResetPassword.vue')
         },
         {
             path: '/auth/access',
             name: 'accessDenied',
+            meta: { footer: false },
             component: () => import('@/views/pages/auth/Access.vue')
         },
         {
             path: '/auth/error',
             name: 'error',
+            meta: { footer: false },
             component: () => import('@/views/pages/auth/Error.vue')
         },
         {

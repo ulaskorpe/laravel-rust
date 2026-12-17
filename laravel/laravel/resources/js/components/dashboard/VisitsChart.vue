@@ -4,6 +4,7 @@ import { useLayout } from '@/layout/composables/layout';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+const emit = defineEmits(['loaded']);
 const { t, locale } = useI18n();
 const { layoutConfig, isDarkTheme } = useLayout();
 
@@ -151,6 +152,7 @@ async function load() {
     try {
         payload.value = await apiGet('/api/dashboard/counters', query());
         paint();
+        emit('loaded', payload.value);
     } catch (exception) {
         error.value = exception.message || t('errors.load');
     } finally {

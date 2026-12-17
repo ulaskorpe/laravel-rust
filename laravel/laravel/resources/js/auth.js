@@ -1,5 +1,6 @@
 import { api } from '@/http';
 import { applyAccountSettings } from '@/preferences';
+import { applyGuestAppearance } from '@/theme';
 import { ref } from 'vue';
 
 const user = ref(null);
@@ -123,6 +124,7 @@ export function useAuth() {
         await api('/api/logout', { method: 'POST' }).catch(() => null);
         user.value = null;
         ready.value = true;
+        applyGuestAppearance();
     }
 
     return { user, ready, ensureUser, login, logout };

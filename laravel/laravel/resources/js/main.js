@@ -1,7 +1,9 @@
 import { createApp, watch } from 'vue';
 import App from './App.vue';
+import { useAuth } from './auth';
 import { applyPrimeLocale, i18n } from './i18n';
 import router from './router';
+import { applyGuestAppearance } from './theme';
 
 import Aura from '@primeuix/themes/aura';
 import PrimeVue from 'primevue/config';
@@ -29,4 +31,7 @@ app.use(ConfirmationService);
 applyPrimeLocale(app.config.globalProperties.$primevue);
 watch(i18n.global.locale, () => applyPrimeLocale(app.config.globalProperties.$primevue));
 
-app.mount('#app');
+applyGuestAppearance();
+useAuth()
+    .ensureUser()
+    .finally(() => app.mount('#app'));

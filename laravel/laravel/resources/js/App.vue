@@ -1,9 +1,12 @@
 <script setup>
-import { watch } from 'vue';
+import { computed, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { panelTitle, useAuth } from '@/auth';
 import AppFooter from '@/layout/AppFooter.vue';
 
 const { user } = useAuth();
+const route = useRoute();
+const showFooter = computed(() => route.meta.footer !== false);
 
 watch(user, (account) => {
     document.title = panelTitle(account);
@@ -13,7 +16,7 @@ watch(user, (account) => {
 <template>
     <div class="app-shell">
         <router-view />
-        <AppFooter />
+        <AppFooter v-if="showFooter" />
     </div>
 </template>
 

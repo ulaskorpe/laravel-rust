@@ -19,7 +19,7 @@ class DashboardMetrics
      * Cached visit series and the filters this account is allowed to use.
      *
      * @param  array<string, mixed>  $input
-     * @return array{series: array<int, array{date: string, visits: int, visitors: int}>, countries: array<int, string>, cities: array<int, string>, customers: array<int, array{id: int, name: string}>, companies: array<int, array{id: int, name: string, customer_id: int}>, websites: array<int, array{id: int, domain: string, company_id: int}>, scopes: array{customer: bool, company: bool}, start: string, end: string}
+     * @return array{series: array<int, array{date: string, visits: int, visitors: int}>, countries: array<int, string>, cities: array<int, string>, breakdown: string, places: array<int, array{label: string, visits: int}>, customers: array<int, array{id: int, name: string}>, companies: array<int, array{id: int, name: string, customer_id: int}>, websites: array<int, array{id: int, domain: string, company_id: int}>, scopes: array{customer: bool, company: bool}, start: string, end: string}
      */
     public function show(User $user, array $input = []): array
     {
@@ -31,6 +31,8 @@ class DashboardMetrics
             'series' => $view['series'],
             'countries' => $view['countries'],
             'cities' => $view['cities'],
+            'breakdown' => $view['breakdown'],
+            'places' => $view['places'],
             'customers' => $catalog['customers'],
             'companies' => $catalog['companies'],
             'websites' => $catalog['websites'],
@@ -44,7 +46,7 @@ class DashboardMetrics
      * Drop this account's dashboard cache and build it again.
      *
      * @param  array<string, mixed>  $input
-     * @return array{series: array<int, array{date: string, visits: int, visitors: int}>, countries: array<int, string>, cities: array<int, string>, customers: array<int, array{id: int, name: string}>, companies: array<int, array{id: int, name: string, customer_id: int}>, websites: array<int, array{id: int, domain: string, company_id: int}>, scopes: array{customer: bool, company: bool}, start: string, end: string}
+     * @return array{series: array<int, array{date: string, visits: int, visitors: int}>, countries: array<int, string>, cities: array<int, string>, breakdown: string, places: array<int, array{label: string, visits: int}>, customers: array<int, array{id: int, name: string}>, companies: array<int, array{id: int, name: string, customer_id: int}>, websites: array<int, array{id: int, domain: string, company_id: int}>, scopes: array{customer: bool, company: bool}, start: string, end: string}
      */
     public function refresh(User $user, array $input = []): array
     {
@@ -200,11 +202,11 @@ class DashboardMetrics
     /**
      * @param  array{customers: array<int, array{id: int, name: string}>, companies: array<int, array{id: int, name: string, customer_id: int}>, websites: array<int, array{id: int, domain: string, company_id: int}>, scopes: array{customer: bool, company: bool}}  $catalog
      * @param  array{customer_id: int|null, company_id: int|null, website_id: int|null, country: string|null, city: string|null, start: string, end: string}  $filters
-     * @return array{series: array<int, array{date: string, visits: int, visitors: int}>, countries: array<int, string>, cities: array<int, string>}
+     * @return array{series: array<int, array{date: string, visits: int, visitors: int}>, countries: array<int, string>, cities: array<int, string>, breakdown: string, places: array<int, array{label: string, visits: int}>}
      */
     private function view(User $user, array $catalog, array $filters): array
     {
-        $suffix = 'series.'.hash('sha256', json_encode($filters) ?: '');
+        $suffix = 'places.'.hash('sha256', json_encode($filters) ?: '');
 
         return $this->remember($user, $suffix, function () use ($catalog, $filters): array {
             $websiteIds = $this->websiteIds($catalog, $filters);
@@ -281,8 +283,43 @@ class DashboardMetrics
                 'series' => $series,
                 'countries' => $countries,
                 'cities' => $cities,
+                'breakdown' => $filters['country'] === null ? 'country' : 'city',
+                'places' => $this->places($base, $filters, $websiteIds),
             ];
         });
+    }
+
+    /**
+     * Visit totals for the pie chart. A chosen country switches the slices from countries to that country's cities.
+     * The city filter stays on the line chart and does not collapse these slices.
+     *
+     * @param  Builder<Counter>  $base
+     * @param  array{customer_id: int|null, company_id: int|null, website_id: int|null, country: string|null, city: string|null, start: string, end: string}  $filters
+     * @param  array<int, int>  $websiteIds
+     * @return array<int, array{label: string, visits: int}>
+     */
+    private function places(Builder $base, array $filters, array $websiteIds): array
+    {
+        if ($websiteIds === []) {
+            return [];
+        }
+
+        $column = $filters['country'] === null ? 'country' : 'city';
+
+        return $base->clone()
+            ->when($filters['country'] !== null, fn (Builder $query) => $query->where('country', $filters['country']))
+            ->whereNotNull($column)
+            ->where($column, '!=', '')
+            ->selectRaw($column.' as label, SUM(counters.count) as visits')
+            ->groupBy($column)
+            ->orderByDesc('visits')
+            ->orderBy('label')
+            ->get()
+            ->map(fn (mixed $row): array => [
+                'label' => (string) $row->label,
+                'visits' => (int) $row->visits,
+            ])
+            ->all();
     }
 
     /**
