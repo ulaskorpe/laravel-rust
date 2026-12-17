@@ -754,9 +754,10 @@ async function save() {
                         <small v-if="fieldErrors.images" class="mt-2 block text-red-500">{{ fieldErrors.images[0] }}</small>
                     </TabPanel>
                     <TabPanel value="keywords">
-                        <div class="flex max-w-3xl flex-col gap-3">
+                        <div class="flex w-full flex-col gap-3">
                             <label for="content-tags">{{ t('tags.name') }}</label>
-                            <div class="flex items-center gap-3">
+                            <div class="flex w-full items-center gap-3">
+                                <div class="tag-field min-w-0 flex-1">
                                 <AutoComplete
                                     inputId="content-tags"
                                     v-model="tagQuery"
@@ -764,7 +765,7 @@ async function save() {
                                     optionLabel="name"
                                     :placeholder="t('tags.type')"
                                     fluid
-                                    class="min-w-0 flex-1"
+                                    class="w-full"
                                     @complete="searchTags"
                                     @item-select="onPickTag"
                                     @keydown.enter.stop.prevent="onTagEnter"
@@ -774,6 +775,7 @@ async function save() {
                                         <span v-if="staff && !option.approved" class="ml-2 text-sm text-muted-color">{{ t('tags.waiting') }}</span>
                                     </template>
                                 </AutoComplete>
+                                </div>
                                 <Button v-if="staff" type="button" class="shrink-0" :label="t('tags.add')" icon="pi pi-plus" @click="openTagDialog" />
                             </div>
                             <small class="text-muted-color">{{ t('tags.hint') }}</small>
@@ -811,6 +813,11 @@ async function save() {
 
 <style scoped>
 .content-text-field :deep(.p-editor) {
+    width: 100%;
+}
+
+.tag-field :deep(.p-autocomplete),
+.tag-field :deep(.p-autocomplete-input) {
     width: 100%;
 }
 
