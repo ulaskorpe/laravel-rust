@@ -36,7 +36,7 @@ export default defineConfig({
         },
     },
     server: {
-        // Reachable from the host through the published port 5173 of the container
+        // Dev server runs on the host. Docker must not publish 5173, or this bind fails.
         host: '0.0.0.0',
         port: 5173,
         strictPort: true,

@@ -27,8 +27,24 @@ const isActive = computed(() => {
     return props.item.path ? layoutState.activePath?.startsWith(fullPath.value) : layoutState.activePath === props.item.to;
 });
 
+const linkPath = computed(() => {
+    if (typeof props.item.to === 'string') {
+        return props.item.to;
+    }
+
+    if (props.item.to?.name === 'contents.index') {
+        return `/contents/${props.item.to.params.contentTypeId}`;
+    }
+
+    return null;
+});
+
 // Keep a list item highlighted on its detail pages, e.g. /users/1/edit under /users.
-const isSectionActive = computed(() => Boolean(props.item.to) && props.item.to !== '/' && route.path.startsWith(`${props.item.to}/`));
+const isSectionActive = computed(() => {
+    const path = linkPath.value;
+
+    return Boolean(path) && path !== '/' && (route.path === path || route.path.startsWith(`${path}/`));
+});
 
 const itemClick = (event, item) => {
     if (item.disabled) {

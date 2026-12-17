@@ -23,17 +23,10 @@ use App\Http\Controllers\MediaController;
 //     return view('admin/index');
 // });
 
-Route::get('/syslog/{key?}',[HomeController::class,'sysLog'])->name('syslog-user');
-Route::get('/patients',[HomeController::class,'patients'])->name('patients');
-Route::get('/send-krp-email',[HomeController::class,'sendEmail'])->name('send-krp-email');
-Route::get('/generate-content/{type_id}/{limit?}',[HomeController::class,'generateContent'])->name('generate-content');
-Route::get('/reorder-content/{type_id}',[HomeController::class,'reorderContent'])->name('reorder-content');
-
+ 
 //Route::get('/admin-panel',[DashboardController::class, 'index'])->name('admin-index');
 //Route::post('/register',[AuthController::class,'register'])->name('register');
-
-Route::get('/test',[HomeController::class,'testEmail'])->name('test');
-
+ 
 // Profil/medya dosyası gösterimi - profil avatarı kendi storage'dan, diğerleri IMAGE_SERVER'dan (tanımlıysa)
 Route::get('/media/{id}', [MediaController::class, 'show'])->name('media.show');
 

@@ -11,5 +11,4 @@ old-db-schema.sql    dosyası bu eski projenin (v 1.0 diyelim)  db modeli bunu m
 
 yine bu proje zernio/wazzup gibi entegrasyonlar olacak ancak bunlar module olarak customer a eklenip çıkarılabilecek - şimdilik buna girmiyoruz  ama duracak 
 
-websites modelini oluşturup içerik yönetimi oluşturmak ile devam edeceğiz 
 

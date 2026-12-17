@@ -3,7 +3,8 @@ import BrandLogo from '@/components/BrandLogo.vue';
 import { safeRedirect } from '@/router';
 import { canEnterPanel, isStaff, useAuth } from '@/auth';
 import FloatingConfigurator from '@/components/FloatingConfigurator.vue';
-import { ref } from 'vue';
+import { api } from '@/http';
+import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 
@@ -11,6 +12,9 @@ const { t } = useI18n();
 
 const email = ref('');
 const password = ref('');
+const captcha = ref('');
+const captchaImage = ref('');
+const captchaLoading = ref(false);
 const checked = ref(false);
 const error = ref('');
 const submitting = ref(false);
@@ -18,6 +22,24 @@ const submitting = ref(false);
 const route = useRoute();
 const router = useRouter();
 const { login } = useAuth();
+
+async function loadCaptcha() {
+    captchaLoading.value = true;
+
+    try {
+        const response = await api('/api/captcha', { method: 'GET' });
+        const data = await response.json().catch(() => ({}));
+
+        captchaImage.value = response.ok && typeof data.image === 'string' ? data.image : '';
+        captcha.value = '';
+    } catch {
+        captchaImage.value = '';
+    } finally {
+        captchaLoading.value = false;
+    }
+}
+
+onMounted(loadCaptcha);
 
 async function submit() {
     error.value = '';
@@ -27,6 +49,7 @@ async function submit() {
         const account = await login({
             email: email.value,
             password: password.value,
+            captcha: captcha.value,
             remember: checked.value
         });
 
@@ -49,6 +72,8 @@ async function submit() {
         } else {
             error.value = exception.message;
         }
+
+        await loadCaptcha();
     } finally {
         submitting.value = false;
     }
@@ -74,10 +99,17 @@ async function submit() {
                         <label for="password1" class="block text-surface-900 dark:text-surface-0 font-medium text-xl mb-2">{{ t('auth.password') }}</label>
                         <Password id="password1" v-model="password" :placeholder="t('auth.password')" :toggleMask="true" class="mb-4" fluid :feedback="false" :inputProps="{ autocomplete: 'current-password' }" required></Password>
 
+                        <label for="captcha" class="block text-surface-900 dark:text-surface-0 font-medium text-xl mb-2">{{ t('auth.captcha') }}</label>
+                        <div class="flex items-center gap-3 mb-8">
+                            <InputText id="captcha" v-model="captcha" :placeholder="t('auth.captchaPlaceholder')" class="flex-1" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16" required />
+                            <img v-if="captchaImage" :src="captchaImage" :alt="t('auth.captcha')" class="h-12 w-36 rounded-md border border-surface-200 bg-surface-50 object-cover dark:border-surface-700" />
+                            <Button type="button" icon="pi pi-refresh" severity="secondary" text rounded :aria-label="t('auth.captchaRefresh')" :loading="captchaLoading" @click="loadCaptcha" />
+                        </div>
+
                         <div class="flex items-center justify-between gap-4 mt-2 mb-8">
                             <div class="flex items-center">
-                                <Checkbox v-model="checked" id="rememberme1" binary class="mr-2"></Checkbox>
-                                <label for="rememberme1">{{ t('auth.remember') }}</label>
+                                <Checkbox v-model="checked" inputId="rememberme1" binary class="mr-2" />
+                                <label for="rememberme1" class="cursor-pointer">{{ t('auth.remember') }}</label>
                             </div>
                             <router-link :to="{ name: 'forgotPassword' }" class="font-medium text-primary hover:underline">{{ t('auth.forgotPassword') }}</router-link>
                         </div>

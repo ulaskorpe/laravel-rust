@@ -2,14 +2,18 @@
 import BrandLogo from '@/components/BrandLogo.vue';
 import { saveAppearance } from '@/appearance';
 import { panelTitle, useAuth } from '@/auth';
+import { api } from '@/http';
 import LanguageSwitch from '@/components/LanguageSwitch.vue';
 import NotificationsMenu from '@/components/NotificationsMenu.vue';
 import UserMenu from '@/components/UserMenu.vue';
 import { useLayout } from '@/layout/composables/layout';
-import { computed } from 'vue';
+import Tooltip from 'primevue/tooltip';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import AppConfigurator from './AppConfigurator.vue';
+
+const vTooltip = Tooltip;
 
 const { t } = useI18n();
 
@@ -17,10 +21,26 @@ const { toggleMenu, toggleDarkMode, isDarkTheme } = useLayout();
 const { user, logout } = useAuth();
 const heading = computed(() => panelTitle(user.value));
 const router = useRouter();
+const refreshing = ref(false);
 
 function onDarkMode() {
     toggleDarkMode();
     saveAppearance();
+}
+
+async function refreshDashboard() {
+    if (refreshing.value) {
+        return;
+    }
+
+    refreshing.value = true;
+
+    try {
+        await api('/api/dashboard/refresh', { method: 'POST' });
+        window.dispatchEvent(new CustomEvent('dashboard:refresh'));
+    } finally {
+        refreshing.value = false;
+    }
 }
 
 async function signOut() {
@@ -43,6 +63,9 @@ async function signOut() {
 
         <div class="layout-topbar-actions">
             <div class="layout-config-menu">
+                <button type="button" class="layout-topbar-action" :aria-label="t('dashboard.reloadHint')" :disabled="refreshing" v-tooltip.bottom="t('dashboard.reloadHint')" @click="refreshDashboard">
+                    <i :class="['pi pi-refresh', { 'pi-spin': refreshing }]"></i>
+                </button>
                 <button type="button" class="layout-topbar-action" @click="onDarkMode">
                     <i :class="['pi', { 'pi-moon': isDarkTheme, 'pi-sun': !isDarkTheme }]"></i>
                 </button>

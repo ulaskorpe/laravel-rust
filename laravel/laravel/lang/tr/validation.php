@@ -22,6 +22,7 @@ return [
         'name' => 'ad',
         'email' => 'e-posta',
         'password' => 'şifre',
+        'captcha' => 'güvenlik kodu',
         'current_password' => 'mevcut şifre',
         'password_confirmation' => 'şifre tekrarı',
         'company_id' => 'şirket',

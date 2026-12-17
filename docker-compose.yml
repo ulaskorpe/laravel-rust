@@ -14,8 +14,6 @@ services:
       - ./:/var/www
       - ./docker/php/php.ini:/usr/local/etc/php/conf.d/zz-custom.ini:ro
       - cargo-registry:/home/dev/.cargo/registry
-    ports:
-      - "5173:5173"   # Vite dev server
     environment:
       ZERNIO_GATEWAY_URL: http://laravel-rust-gateway:8090
     networks:

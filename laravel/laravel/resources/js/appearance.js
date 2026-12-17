@@ -18,6 +18,17 @@ export async function saveAppearance() {
         dark_light: layoutConfig.darkTheme ? 'dark' : 'light'
     };
 
+    user.value = {
+        ...user.value,
+        settings: {
+            ...(user.value.settings ?? {}),
+            appearance: {
+                ...(user.value.settings?.appearance ?? {}),
+                ...appearance
+            }
+        }
+    };
+
     try {
         const payload = await apiSend('/api/settings', 'PATCH', { appearance });
         user.value = { ...user.value, settings: payload.settings };

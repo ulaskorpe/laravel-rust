@@ -1,16 +1,25 @@
 <?php
 
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
+use App\Http\Controllers\Auth\CaptchaController;
 use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\CompanyController;
+use App\Http\Controllers\ContentController;
+use App\Http\Controllers\ContentTypeController;
 use App\Http\Controllers\ConversationController;
 use App\Http\Controllers\CustomerController;
+use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\KeywordController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WebsiteController;
 use Illuminate\Support\Facades\Route;
+
+Route::get('/api/captcha', [CaptchaController::class, 'show'])
+    ->middleware('guest')
+    ->name('login.captcha');
 
 Route::post('/api/login', [AuthenticatedSessionController::class, 'store'])
     ->middleware('guest')
@@ -33,10 +42,27 @@ Route::get('/api/user', [AuthenticatedSessionController::class, 'show'])
     ->name('user');
 
 Route::middleware('auth')->group(function () {
+    Route::get('/api/dashboard/counters', [DashboardController::class, 'counters'])->name('dashboard.counters');
+    Route::post('/api/dashboard/refresh', [DashboardController::class, 'refresh'])->name('dashboard.refresh');
     Route::patch('/api/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::put('/api/profile/password', [ProfileController::class, 'password'])->name('profile.password');
     Route::patch('/api/settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::post('/api/settings/avatar', [SettingsController::class, 'avatar'])->name('settings.avatar');
+    Route::get('/api/contents/navigation', [ContentController::class, 'navigation'])->name('contents.navigation');
+    Route::get('/api/contents/form', [ContentController::class, 'form'])->name('contents.form');
+    Route::get('/api/contents/youtube', [ContentController::class, 'youtube'])->name('contents.youtube');
+    Route::get('/api/contents', [ContentController::class, 'index'])->name('contents.index');
+    Route::post('/api/contents', [ContentController::class, 'store'])->name('contents.store');
+    Route::get('/api/contents/{content}', [ContentController::class, 'show'])->name('contents.show');
+    Route::match(['put', 'post'], '/api/contents/{content}', [ContentController::class, 'update'])->name('contents.update');
+    Route::delete('/api/contents/{content}', [ContentController::class, 'destroy'])->name('contents.destroy');
+    Route::post('/api/contents/{content}/keywords', [KeywordController::class, 'attach'])->name('contents.keywords.attach');
+    Route::delete('/api/contents/{content}/keywords/{keyword}', [KeywordController::class, 'detach'])->name('contents.keywords.detach');
+    Route::get('/api/keywords', [KeywordController::class, 'index'])->name('keywords.index');
+    Route::post('/api/keywords', [KeywordController::class, 'store'])->name('keywords.store');
+    Route::get('/api/keywords/suggest', [KeywordController::class, 'suggest'])->name('keywords.suggest');
+    Route::delete('/api/keywords/{keyword}', [KeywordController::class, 'destroy'])->name('keywords.destroy');
+    Route::post('/api/keywords/{keyword}/approve', [KeywordController::class, 'approve'])->name('keywords.approve');
     Route::get('/api/conversations', [ConversationController::class, 'index'])->name('conversations.index');
     Route::get('/api/conversations/{conversation}/messages', [ConversationController::class, 'messages'])->name('conversations.messages');
 });
@@ -108,6 +134,19 @@ Route::get('/media/{media}', [MediaController::class, 'show'])
 Route::middleware(['auth', 'permission:websites.view'])->group(function () {
     Route::get('/api/websites', [WebsiteController::class, 'index'])->name('websites.index');
     Route::get('/api/websites/{website}', [WebsiteController::class, 'show'])->name('websites.show');
+});
+
+Route::middleware(['auth', 'permission:content-types.manage'])->group(function () {
+    Route::post('/api/content-types', [ContentTypeController::class, 'store'])->name('content-types.store');
+    Route::put('/api/content-types/{contentType}', [ContentTypeController::class, 'update'])->name('content-types.update');
+    Route::delete('/api/content-types/{contentType}', [ContentTypeController::class, 'destroy'])->name('content-types.destroy');
+});
+
+Route::middleware(['auth', 'permission:content-types.view'])->group(function () {
+    Route::get('/api/content-types', [ContentTypeController::class, 'index'])->name('content-types.index');
+    Route::get('/api/content-types/catalog', [ContentTypeController::class, 'catalog'])->name('content-types.catalog');
+    Route::get('/api/content-types/menu-orders', [ContentTypeController::class, 'menuOrders'])->name('content-types.menu-orders');
+    Route::get('/api/content-types/{contentType}', [ContentTypeController::class, 'show'])->name('content-types.show');
 });
 
 Route::view('/auth/login', 'app')

@@ -7,10 +7,11 @@ use App\Models\User;
 use App\Models\WebSite;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 class WebsiteMediaStore
 {
+    public function __construct(private MediaService $files) {}
+
     /**
      * Where the new file is attached. This is not stored on the media row.
      *
@@ -25,30 +26,7 @@ class WebsiteMediaStore
 
     public function store(User $user, WebSite $website, UploadedFile $file, string $slot): Media
     {
-        $website->loadMissing('company.customer');
-
-        $extension = strtolower((string) preg_replace('/[^a-z0-9]+/i', '', $file->getClientOriginalExtension() ?: $file->extension()));
-        $extension = $extension !== '' ? $extension : 'bin';
-        $filename = $slot.'_'.Str::lower(Str::random(8)).'.'.$extension;
-        $directory = $this->directory($website);
-        $stored = $file->storeAs($directory, $filename, 'public');
-
-        if (! is_string($stored) || $stored === '') {
-            abort(500, __('The file could not be stored.'));
-        }
-
-        $this->writeThumbs($website, $stored, $filename, $extension);
-
-        $media = Media::query()->create([
-            'user_id' => $user->id,
-            'website_id' => $website->id,
-            'customer_id' => $website->company?->customer_id,
-            'post_id' => null,
-            'count' => 0,
-            'path' => $stored,
-            'size' => $file->getSize(),
-        ]);
-
+        $media = $this->files->store($user, $website, $file, $slot);
         $this->attach($website, $media, $slot);
 
         return $media;
@@ -64,7 +42,7 @@ class WebsiteMediaStore
             return;
         }
 
-        $root = Storage::disk('public')->path($this->baseDirectory($website));
+        $root = Storage::disk('public')->path($this->files->baseDirectory($website));
 
         if (! is_dir($root)) {
             return;
@@ -85,7 +63,7 @@ class WebsiteMediaStore
 
             foreach (scandir($directory) ?: [] as $file) {
                 $absolute = $directory.'/'.$file;
-                $relative = $this->baseDirectory($website).'/'.$month.'/'.$file;
+                $relative = $this->files->baseDirectory($website).'/'.$month.'/'.$file;
 
                 if (! str_starts_with($file, $prefix) || ! is_file($absolute) || in_array($relative, $originals, true)) {
                     continue;
@@ -93,49 +71,6 @@ class WebsiteMediaStore
 
                 unlink($absolute);
             }
-        }
-    }
-
-    private function directory(WebSite $website): string
-    {
-        return $this->baseDirectory($website).'/'.now()->format('Ym');
-    }
-
-    private function baseDirectory(WebSite $website): string
-    {
-        $customer = $website->company?->customer;
-        $customerSlug = Str::slug((string) ($customer->name ?? ''));
-
-        if ($customerSlug === '') {
-            $customerSlug = 'customer-'.($customer->id ?? $website->id);
-        }
-
-        $domainSlug = Str::slug(str_replace('.', '-', $website->domain));
-
-        if ($domainSlug === '') {
-            $domainSlug = 'site-'.$website->id;
-        }
-
-        return 'customers/'.$customerSlug.'/'.$domainSlug;
-    }
-
-    private function writeThumbs(WebSite $website, string $path, string $filename, string $extension): void
-    {
-        if ($extension === 'svg' || ! is_file(Storage::disk('public')->path($path))) {
-            return;
-        }
-
-        $source = Storage::disk('public')->path($path);
-        $directory = dirname($path);
-
-        foreach ($website->thumbnailSizes() as $size) {
-            $thumbPath = $directory.'/'.$size['name'].'_'.$filename;
-            ImageThumbnail::write(
-                $source,
-                Storage::disk('public')->path($thumbPath),
-                $size['width'],
-                $size['height'],
-            );
         }
     }
 

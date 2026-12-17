@@ -45,7 +45,7 @@ export function panelTitle(account = user.value) {
 function firstError(data) {
     const errors = data?.errors ?? {};
 
-    return errors.email?.[0] ?? errors.password?.[0] ?? data?.message ?? null;
+    return errors.captcha?.[0] ?? errors.email?.[0] ?? errors.password?.[0] ?? data?.message ?? null;
 }
 
 export function useAuth() {

@@ -5,6 +5,7 @@ namespace App\Providers;
 use App\Enums\Role;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -23,6 +24,9 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // "Remember me" keeps a recaller cookie for 30 days after the session ends.
+        Auth::guard('web')->setRememberDuration(60 * 24 * 30);
+
         Gate::before(function (?User $user, string $ability) {
             return $user?->hasRole(Role::SuperAdmin) ? true : null;
         });

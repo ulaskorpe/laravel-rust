@@ -4,9 +4,13 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\DashboardMetrics;
+use App\Services\LoginCaptcha;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class AuthenticatedSessionController extends Controller
@@ -14,14 +18,27 @@ class AuthenticatedSessionController extends Controller
     /**
      * Start a session from an email and password.
      */
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, LoginCaptcha $captcha, DashboardMetrics $metrics): JsonResponse
     {
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],
+            'captcha' => ['required', 'string', 'max:16'],
+            'remember' => ['sometimes', 'boolean'],
         ]);
 
-        if (! Auth::attempt($credentials, $request->boolean('remember'))) {
+        if (! $captcha->check($request->string('captcha')->toString())) {
+            throw ValidationException::withMessages([
+                'captcha' => __('The security code is incorrect.'),
+            ]);
+        }
+
+        $remember = $request->boolean('remember');
+
+        if (! Auth::attempt([
+            'email' => $credentials['email'],
+            'password' => $credentials['password'],
+        ], $remember)) {
             throw ValidationException::withMessages([
                 'email' => __('auth.failed'),
             ]);
@@ -42,8 +59,14 @@ class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
+        if (! $remember) {
+            $this->forgetRememberCookie($account);
+        }
+
+        $metrics->refresh($account);
+
         return response()->json([
-            'user' => $this->userPayload($request->user()),
+            'user' => $this->userPayload($account),
         ]);
     }
 
@@ -60,8 +83,12 @@ class AuthenticatedSessionController extends Controller
     /**
      * End the current session.
      */
-    public function destroy(Request $request): JsonResponse
+    public function destroy(Request $request, DashboardMetrics $metrics): JsonResponse
     {
+        if ($request->user() !== null) {
+            $metrics->forget($request->user());
+        }
+
         Auth::guard('web')->logout();
 
         $request->session()->invalidate();
@@ -70,6 +97,19 @@ class AuthenticatedSessionController extends Controller
         return response()->json([
             'message' => 'Logged out.',
         ]);
+    }
+
+    /**
+     * Drop any previous recaller so an unchecked "remember me" cannot keep the old cookie alive.
+     */
+    private function forgetRememberCookie(User $account): void
+    {
+        if ($account->getRememberToken()) {
+            $account->setRememberToken(Str::random(60));
+            $account->save();
+        }
+
+        Cookie::queue(Cookie::forget(Auth::guard('web')->getRecallerName()));
     }
 
     /**

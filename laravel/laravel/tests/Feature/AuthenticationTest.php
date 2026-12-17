@@ -5,8 +5,11 @@ namespace Tests\Feature;
 use App\Enums\Role as RoleEnum;
 use App\Models\Company;
 use App\Models\User;
+use App\Services\LoginCaptcha;
 use Database\Seeders\RoleSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Testing\TestResponse;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -36,7 +39,7 @@ class AuthenticationTest extends TestCase
         ]);
         $admin = $this->userWithRole(RoleEnum::Admin);
 
-        $this->postJson('/api/login', [
+        $this->postLogin([
             'email' => 'ulaskorpe@admin.com',
             'password' => '123123',
         ])->assertOk()
@@ -57,7 +60,7 @@ class AuthenticationTest extends TestCase
             'password' => 'password',
         ]);
 
-        $this->postJson('/api/login', [
+        $this->postLogin([
             'email' => 'member@example.com',
             'password' => 'password',
         ])->assertOk()
@@ -75,7 +78,7 @@ class AuthenticationTest extends TestCase
             'password' => '123123',
         ]);
 
-        $this->postJson('/api/login', [
+        $this->postLogin([
             'email' => 'ulaskorpe@admin.com',
             'password' => 'wrong-password',
         ])->assertUnprocessable()
@@ -94,7 +97,7 @@ class AuthenticationTest extends TestCase
         $user->assignRole(Role::findByName(RoleEnum::Admin->value));
         $company->suspend();
 
-        $this->postJson('/api/login', [
+        $this->postLogin([
             'email' => 'ada@example.com',
             'password' => 'password',
         ])->assertUnprocessable()
@@ -118,7 +121,7 @@ class AuthenticationTest extends TestCase
         ]);
         $admin->assignRole(Role::findByName(RoleEnum::Admin->value));
 
-        $this->postJson('/api/login', [
+        $this->postLogin([
             'email' => 'ada@example.com',
             'password' => 'password',
         ])->assertOk()
@@ -132,7 +135,7 @@ class AuthenticationTest extends TestCase
         ]);
         $superAdmin->assignRole(Role::findByName(RoleEnum::SuperAdmin->value));
 
-        $this->postJson('/api/login', [
+        $this->postLogin([
             'email' => 'root@example.com',
             'password' => 'password',
         ])->assertOk()
@@ -149,6 +152,142 @@ class AuthenticationTest extends TestCase
 
         $this->assertGuest();
         $this->get('/')->assertRedirect(route('login'));
+    }
+
+    public function test_login_requires_a_matching_captcha(): void
+    {
+        $this->userWithRole(RoleEnum::Admin, [
+            'email' => 'ada@example.com',
+            'password' => 'password',
+        ]);
+
+        $this->withSession(app(LoginCaptcha::class)->payload('AB234'))
+            ->postJson('/api/login', [
+                'email' => 'ada@example.com',
+                'password' => 'password',
+            ])->assertUnprocessable()
+            ->assertJsonValidationErrors('captcha');
+
+        $this->assertGuest();
+
+        $this->withSession(app(LoginCaptcha::class)->payload('AB234'))
+            ->postJson('/api/login', [
+                'email' => 'ada@example.com',
+                'password' => 'password',
+                'captcha' => 'ZZZZZ',
+            ])->assertUnprocessable()
+            ->assertJsonValidationErrors('captcha');
+
+        $this->assertGuest();
+
+        $expired = app(LoginCaptcha::class)->payload('AB234');
+        $expired['login_captcha_at'] = now()->subMinutes(11)->getTimestamp();
+
+        $this->withSession($expired)
+            ->postJson('/api/login', [
+                'email' => 'ada@example.com',
+                'password' => 'password',
+                'captcha' => 'ab234',
+            ])->assertUnprocessable()
+            ->assertJsonValidationErrors('captcha');
+
+        $this->postLogin([
+            'email' => 'ada@example.com',
+            'password' => 'password',
+            'captcha' => 'ab234',
+        ], 'AB234')->assertOk();
+    }
+
+    public function test_a_captcha_can_be_used_only_once(): void
+    {
+        $this->userWithRole(RoleEnum::Admin, [
+            'email' => 'ada@example.com',
+            'password' => 'password',
+        ]);
+
+        $this->withSession(app(LoginCaptcha::class)->payload('AB234'))
+            ->postJson('/api/login', [
+                'email' => 'ada@example.com',
+                'password' => 'wrong-password',
+                'captcha' => 'AB234',
+            ])->assertUnprocessable()
+            ->assertJsonValidationErrors('email');
+
+        $this->postJson('/api/login', [
+            'email' => 'ada@example.com',
+            'password' => 'password',
+            'captcha' => 'AB234',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('captcha');
+
+        $this->assertGuest();
+    }
+
+    public function test_captcha_image_is_issued_without_the_answer(): void
+    {
+        $response = $this->getJson('/api/captcha')->assertOk();
+
+        $image = $response->json('image');
+        $this->assertIsString($image);
+        $this->assertStringStartsWith('data:image/png;base64,', $image);
+        $this->assertNull($response->json('code'));
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        $this->assertIsString(session('login_captcha'));
+    }
+
+    public function test_remember_me_sets_a_thirty_day_cookie(): void
+    {
+        $admin = $this->userWithRole(RoleEnum::Admin, [
+            'email' => 'ada@example.com',
+            'password' => 'password',
+        ]);
+
+        $response = $this->postLogin([
+            'email' => 'ada@example.com',
+            'password' => 'password',
+            'remember' => true,
+        ])->assertOk();
+
+        $name = Auth::guard('web')->getRecallerName();
+        $response->assertCookie($name);
+        $cookie = $response->getCookie($name, false);
+        $this->assertNotNull($cookie);
+        $this->assertTrue($cookie->isHttpOnly());
+        $this->assertGreaterThan(now()->addDays(29)->getTimestamp(), $cookie->getExpiresTime());
+        $this->assertLessThan(now()->addDays(31)->getTimestamp(), $cookie->getExpiresTime());
+        $this->assertNotEmpty($admin->fresh()->getRememberToken());
+
+        $this->flushSession();
+
+        $this->withUnencryptedCookie($name, $cookie->getValue())
+            ->getJson('/api/user')
+            ->assertOk()
+            ->assertJsonPath('user.email', 'ada@example.com');
+    }
+
+    public function test_signing_in_without_remember_me_clears_the_recaller_cookie(): void
+    {
+        $this->userWithRole(RoleEnum::Admin, [
+            'email' => 'ada@example.com',
+            'password' => 'password',
+        ]);
+
+        $response = $this->postLogin([
+            'email' => 'ada@example.com',
+            'password' => 'password',
+            'remember' => false,
+        ])->assertOk();
+
+        $response->assertCookieExpired(Auth::guard('web')->getRecallerName());
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function postLogin(array $payload, string $captcha = 'AB234'): TestResponse
+    {
+        return $this->withSession(app(LoginCaptcha::class)->payload($captcha))
+            ->postJson('/api/login', ['captcha' => $captcha, ...$payload]);
     }
 
     /**

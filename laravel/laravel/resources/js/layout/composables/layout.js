@@ -4,7 +4,7 @@ const layoutConfig = reactive({
     preset: 'Aura',
     primary: 'emerald',
     surface: null,
-    darkTheme: false,
+    darkTheme: typeof document !== 'undefined' && document.documentElement.classList.contains('app-dark'),
     menuMode: 'static'
 });
 
@@ -20,19 +20,13 @@ const layoutState = reactive({
 });
 
 export function useLayout() {
-    const toggleDarkMode = () => {
-        if (!document.startViewTransition) {
-            executeDarkModeToggle();
-
-            return;
-        }
-
-        document.startViewTransition(() => executeDarkModeToggle());
+    const setDarkMode = (enabled) => {
+        layoutConfig.darkTheme = enabled;
+        document.documentElement.classList.toggle('app-dark', enabled);
     };
 
-    const executeDarkModeToggle = () => {
-        layoutConfig.darkTheme = !layoutConfig.darkTheme;
-        document.documentElement.classList.toggle('app-dark');
+    const toggleDarkMode = () => {
+        setDarkMode(!layoutConfig.darkTheme);
     };
 
     const toggleMenu = () => {

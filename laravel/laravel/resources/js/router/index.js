@@ -49,6 +49,42 @@ const router = createRouter({
                     component: () => import('@/views/pages/WebSites/WebsiteUpdate.vue')
                 },
                 {
+                    path: '/content-types',
+                    name: 'content-types.index',
+                    component: () => import('@/views/pages/ContentTypes/ContentTypeList.vue')
+                },
+                {
+                    path: '/content-types/create',
+                    name: 'content-types.create',
+                    component: () => import('@/views/pages/ContentTypes/ContentTypeForm.vue')
+                },
+                {
+                    path: '/content-types/:id(\\d+)/edit',
+                    name: 'content-types.edit',
+                    props: true,
+                    component: () => import('@/views/pages/ContentTypes/ContentTypeForm.vue')
+                },
+                {
+                    path: '/contents/:contentTypeId(\\d+)',
+                    name: 'contents.index',
+                    component: () => import('@/views/pages/Contents/ContentList.vue')
+                },
+                {
+                    path: '/contents/:contentTypeId(\\d+)/create',
+                    name: 'contents.create',
+                    component: () => import('@/views/pages/Contents/ContentForm.vue')
+                },
+                {
+                    path: '/contents/:contentTypeId(\\d+)/:id(\\d+)/edit',
+                    name: 'contents.edit',
+                    component: () => import('@/views/pages/Contents/ContentForm.vue')
+                },
+                {
+                    path: '/tags',
+                    name: 'tags.index',
+                    component: () => import('@/views/pages/Keywords/KeywordList.vue')
+                },
+                {
                     path: '/users',
                     name: 'users.index',
                     component: () => import('@/views/pages/Users/UserList.vue')
@@ -255,7 +291,7 @@ router.beforeEach(async (to) => {
         return { name: 'accessDenied' };
     }
 
-    if (!isStaff(account) && !['websites.index', 'websites.edit', 'profile', 'settings'].includes(to.name)) {
+    if (!isStaff(account) && !['dashboard', 'websites.index', 'websites.edit', 'contents.index', 'contents.create', 'contents.edit', 'tags.index', 'profile', 'settings'].includes(to.name)) {
         return { name: 'websites.index' };
     }
 

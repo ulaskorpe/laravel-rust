@@ -20,6 +20,9 @@ enum Permission: string
     case WebsitesManage = 'websites.manage';
     case WebsitesUpdate = 'websites.update';
 
+    case ContentTypesView = 'content-types.view';
+    case ContentTypesManage = 'content-types.manage';
+
     case ConversationsView = 'conversations.view';
 
     /**

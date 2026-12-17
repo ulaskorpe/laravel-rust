@@ -159,6 +159,27 @@ class User extends Authenticatable
     }
 
     /**
+     * Super-admin sees every content type. An admin sees types on the websites
+     * of their customer's companies. A user does not manage content types.
+     *
+     * @return Builder<ContentType>
+     */
+    public function visibleContentTypes(): Builder
+    {
+        $query = ContentType::query();
+
+        if ($this->isSuperAdmin()) {
+            return $query;
+        }
+
+        if ($this->hasRole(Role::Admin)) {
+            return $query->whereIn('website_id', $this->visibleWebsites()->select('id'));
+        }
+
+        return $query->whereRaw('0 = 1');
+    }
+
+    /**
      * @return Builder<User>
      */
     public function visibleUsers(): Builder

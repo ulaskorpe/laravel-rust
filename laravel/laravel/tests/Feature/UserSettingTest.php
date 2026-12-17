@@ -69,6 +69,11 @@ class UserSettingTest extends TestCase
         Storage::disk('public')->assertExists($setting->avatar);
 
         $this->actingAs($user)
+            ->get('/')
+            ->assertOk()
+            ->assertSee('class="app-dark"', false);
+
+        $this->actingAs($user)
             ->getJson('/api/user')
             ->assertOk()
             ->assertJsonPath('user.settings.appearance.color', 'blue')
