@@ -89,6 +89,22 @@ class Media extends Model
         return Storage::disk('public')->url($path);
     }
 
+    public function showUrl(?string $thumb = null): string
+    {
+        $url = '/media/'.$this->id;
+
+        if ($thumb === null || $thumb === '') {
+            return $url;
+        }
+
+        return $url.'?thumb='.rawurlencode($thumb);
+    }
+
+    public function filename(): string
+    {
+        return is_string($this->path) && $this->path !== '' ? basename($this->path) : '';
+    }
+
     /**
      * Original file, or {thumb}_{filename} when that file exists.
      */
@@ -113,9 +129,21 @@ class Media extends Model
         return $original;
     }
 
-    public function deleteFiles(): void
+    public function pathIsShared(): bool
     {
         if (! is_string($this->path) || $this->path === '') {
+            return false;
+        }
+
+        return static::query()
+            ->where('path', $this->path)
+            ->whereKeyNot($this->id)
+            ->exists();
+    }
+
+    public function deleteFiles(): void
+    {
+        if (! is_string($this->path) || $this->path === '' || $this->pathIsShared()) {
             return;
         }
 

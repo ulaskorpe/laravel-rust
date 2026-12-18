@@ -46,7 +46,7 @@ class CategoryRequest extends FormRequest
             'remove_images' => ['nullable', 'array'],
             'remove_images.*' => ['integer'],
             'image_slots' => ['nullable', 'array'],
-            'image_slots.*' => ['string'],
+            'image_slots.*' => ['string', 'regex:/^(id:\d+|new:\d+|lib:\d+)$/'],
             'tag_ids' => ['nullable', 'array'],
             'tag_ids.*' => ['integer'],
             'active' => ['sometimes', 'boolean'],

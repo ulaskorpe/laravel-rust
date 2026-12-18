@@ -53,7 +53,7 @@ class UserController extends Controller
             'email' => $request->string('email')->toString(),
             'password' => $request->string('password')->toString(),
         ]);
-        $user->syncRoles([$request->string('role')->toString()]);
+        $user->syncLoggedRole($request->string('role')->toString());
 
         return (new UserResource($this->present($user)))->response()->setStatusCode(201);
     }
@@ -75,7 +75,7 @@ class UserController extends Controller
         }
 
         $user->update($attributes);
-        $user->syncRoles([$request->string('role')->toString()]);
+        $user->syncLoggedRole($request->string('role')->toString());
 
         return new UserResource($this->present($user));
     }

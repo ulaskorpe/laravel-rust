@@ -34,9 +34,9 @@ class ListFilterRequest extends FormRequest
         ];
     }
 
-    public function perPage(): int
+    public function perPage(int $default = 15): int
     {
-        return $this->integer('per_page', 15);
+        return $this->integer('per_page', $default);
     }
 
     public function searchTerm(): ?string

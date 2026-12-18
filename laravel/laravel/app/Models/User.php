@@ -21,6 +21,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Spatie\Activitylog\Support\LogOptions;
 use Spatie\Permission\Traits\HasRoles;
 
 #[Fillable(['company_id', 'name', 'email', 'password'])]
@@ -36,6 +37,36 @@ class User extends Authenticatable
      *
      * @return array<string, string>
      */
+    public function getActivitylogOptions(): LogOptions
+    {
+        return LogOptions::defaults()
+            ->useLogName('User')
+            ->logOnly(['company_id', 'name', 'email', 'suspended'])
+            ->logOnlyDirty()
+            ->dontLogEmptyChanges()
+            ->setDescriptionForEvent(fn (string $event): string => 'User '.$event);
+    }
+
+    public function syncLoggedRole(string $role): void
+    {
+        $previous = $this->roles()->pluck('name')->first();
+        $this->syncRoles([$role]);
+
+        if ($previous === $role) {
+            return;
+        }
+
+        activity()
+            ->useLog('User')
+            ->event('updated')
+            ->performedOn($this)
+            ->withChanges([
+                'attributes' => ['role' => $role],
+                'old' => ['role' => $previous],
+            ])
+            ->log('User updated');
+    }
+
     protected function casts(): array
     {
         return [
@@ -295,6 +326,43 @@ class User extends Authenticatable
             'category_type_id',
             $this->assignableCategoryTypes()->select('category_types.id'),
         );
+    }
+
+    /**
+     * Media follows the website that owns it.
+     *
+     * Super-admin sees every file. An admin sees files of websites that
+     * belong to their own company. A user sees files of assigned websites.
+     *
+     * @return Builder<Media>
+     */
+    public function visibleMedia(): Builder
+    {
+        $query = Media::query();
+
+        if ($this->isSuperAdmin()) {
+            return $query;
+        }
+
+        return $query->whereIn('website_id', $this->libraryWebsites()->select('id'));
+    }
+
+    /**
+     * Websites whose media the actor may browse in the library.
+     *
+     * @return Builder<WebSite>
+     */
+    public function libraryWebsites(): Builder
+    {
+        if ($this->isSuperAdmin()) {
+            return WebSite::query();
+        }
+
+        if ($this->hasRole(Role::Admin)) {
+            return WebSite::query()->where('company_id', (int) $this->company_id);
+        }
+
+        return $this->visibleWebsites();
     }
 
     /**

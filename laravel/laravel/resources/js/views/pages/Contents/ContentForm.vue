@@ -1,6 +1,8 @@
 <script setup>
 import 'quill/dist/quill.snow.css';
 import { isStaff, panelTitle, useAuth } from '@/auth';
+import ImagePreviewDialog from '@/components/ImagePreviewDialog.vue';
+import MediaLibraryPicker from '@/components/MediaLibraryPicker.vue';
 import { ApiError, api, apiGet, apiSend } from '@/http';
 import { useConfirm } from 'primevue/useconfirm';
 import { useToast } from 'primevue/usetoast';
@@ -35,6 +37,9 @@ const videoErrors = ref({});
 const videoEmbeds = ref({});
 const gallery = ref([]);
 const removedImageIds = ref([]);
+const previewOpen = ref(false);
+const previewSrc = ref('');
+const libraryOpen = ref(false);
 const tags = ref([]);
 const tagQuery = ref('');
 const tagSuggestions = ref([]);
@@ -44,6 +49,7 @@ const tagName = ref('');
 const tagFieldErrors = ref({});
 const staff = computed(() => isStaff(user.value));
 const afterCreate = ref('edit');
+const websiteId = computed(() => meta.value?.website_id ?? null);
 const minimumDate = tomorrow();
 
 const heading = computed(() => {
@@ -169,7 +175,7 @@ function fieldText(value) {
 
 function releaseGallery() {
     gallery.value.forEach((image) => {
-        if (!image.saved && image.url) {
+        if (!image.saved && image.file && image.url) {
             URL.revokeObjectURL(image.url);
         }
     });
@@ -321,9 +327,56 @@ function removeImage(index) {
         removedImageIds.value.push(removed.id);
     }
 
-    if (removed?.url && !removed.saved) {
+    if (removed?.file && removed?.url) {
         URL.revokeObjectURL(removed.url);
     }
+}
+
+function addLibraryImages(images) {
+    const used = new Set(gallery.value.map((image) => image.libraryId).filter(Boolean));
+    const next = [...gallery.value];
+
+    images.forEach((image) => {
+        if (used.has(image.id)) {
+            return;
+        }
+
+        used.add(image.id);
+        next.push({
+            key: `lib-${image.id}-${next.length}`,
+            saved: false,
+            libraryId: image.id,
+            url: image.url
+        });
+    });
+
+    gallery.value = next;
+}
+
+function appendGallery(body, withSlots) {
+    let fileIndex = 0;
+    const useSlots = withSlots || gallery.value.some((image) => image.libraryId || image.saved);
+
+    gallery.value.forEach((image) => {
+        if (image.saved) {
+            body.append('image_slots[]', `id:${image.id}`);
+
+            return;
+        }
+
+        if (image.libraryId) {
+            body.append('image_slots[]', `lib:${image.libraryId}`);
+
+            return;
+        }
+
+        if (useSlots) {
+            body.append('image_slots[]', `new:${fileIndex}`);
+        }
+
+        body.append('images[]', image.file);
+        fileIndex += 1;
+    });
 }
 
 function confirmRemove(index) {
@@ -335,6 +388,11 @@ function confirmRemove(index) {
         rejectLabel: t('actions.cancel'),
         accept: () => removeImage(index)
     });
+}
+
+function previewImage(image) {
+    previewSrc.value = image.url;
+    previewOpen.value = true;
 }
 
 async function searchTags(event) {
@@ -578,24 +636,7 @@ async function save() {
     }
 
     if (meta.value.has_images) {
-        let fileIndex = 0;
-
-        gallery.value.forEach((image) => {
-            if (image.saved) {
-                if (editing.value) {
-                    body.append('image_slots[]', `id:${image.id}`);
-                }
-
-                return;
-            }
-
-            if (editing.value) {
-                body.append('image_slots[]', `new:${fileIndex}`);
-            }
-
-            body.append('images[]', image.file);
-            fileIndex += 1;
-        });
+        appendGallery(body, editing.value);
     }
 
     try {
@@ -738,6 +779,9 @@ async function save() {
                             <p class="mb-3 text-muted-color">{{ t('contents.dropImages') }}</p>
                             <input id="content-images" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple class="hidden" @change="onPickImages" />
                             <label for="content-images" class="p-button">{{ t('contents.selectImages') }}</label>
+                            <div class="mt-3">
+                                <Button type="button" :label="t('menu.mediaLibrary')" icon="pi pi-images" severity="secondary" :disabled="!websiteId" @click="libraryOpen = true" />
+                            </div>
                         </div>
                         <div v-if="gallery.length" class="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
                             <div
@@ -746,7 +790,9 @@ async function save() {
                                 class="relative rounded-border border border-surface p-2 text-center"
                             >
                                 <Tag v-if="index === 0" :value="t('contents.primary')" severity="success" class="absolute top-2 right-2 z-10" />
-                                <img :src="image.url" alt="" class="mx-auto max-h-40 w-full object-contain" />
+                                <button type="button" class="block w-full cursor-pointer" :aria-label="t('contents.previewImage')" @click="previewImage(image)">
+                                    <img :src="image.url" alt="" class="mx-auto max-h-40 w-full object-contain" />
+                                </button>
                                 <Select :modelValue="index + 1" :options="imageOrders" class="mt-2 w-full" :aria-label="t('contents.order')" @update:modelValue="(value) => moveImage(index, Number(value) - 1)" />
                                 <Button type="button" class="mt-2" icon="pi pi-trash" rounded text severity="danger" :aria-label="t('actions.delete')" @click="confirmRemove(index)" />
                             </div>
@@ -808,6 +854,8 @@ async function save() {
                 <Button type="submit" :label="t('actions.save')" :loading="saving" />
             </div>
         </form>
+        <ImagePreviewDialog v-model:visible="previewOpen" :src="previewSrc" :alt="t('contents.image')" />
+        <MediaLibraryPicker v-model:visible="libraryOpen" :website-id="websiteId" @select="addLibraryImages" />
     </div>
 </template>
 

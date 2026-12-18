@@ -137,6 +137,11 @@ const router = createRouter({
                     component: () => import('@/views/pages/Categories/CategoryForm.vue')
                 },
                 {
+                    path: '/media-library',
+                    name: 'media-library.index',
+                    component: () => import('@/views/pages/MediaLibrary/MediaLibrary.vue')
+                },
+                {
                     path: '/tags',
                     name: 'tags.index',
                     component: () => import('@/views/pages/Keywords/KeywordList.vue')
@@ -353,7 +358,7 @@ router.beforeEach(async (to) => {
         return { name: 'accessDenied' };
     }
 
-    if (!isStaff(account) && !['dashboard', 'websites.index', 'websites.edit', 'contents.index', 'contents.create', 'contents.edit', 'categories.index', 'categories.create', 'categories.edit', 'tags.index', 'profile', 'settings'].includes(to.name)) {
+    if (!isStaff(account) && !['dashboard', 'websites.index', 'websites.edit', 'contents.index', 'contents.create', 'contents.edit', 'categories.index', 'categories.create', 'categories.edit', 'media-library.index', 'tags.index', 'profile', 'settings'].includes(to.name)) {
         return { name: 'websites.index' };
     }
 

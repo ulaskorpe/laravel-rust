@@ -1,5 +1,7 @@
 <script setup>
 import { isStaff, useAuth } from '@/auth';
+import ImagePreviewDialog from '@/components/ImagePreviewDialog.vue';
+import MediaLibraryPicker from '@/components/MediaLibraryPicker.vue';
 import { api, apiGet, apiSend, ApiError } from '@/http';
 import { useConfirm } from 'primevue/useconfirm';
 import { useToast } from 'primevue/usetoast';
@@ -33,6 +35,9 @@ const afterSave = ref(props.id == null || props.id === '' ? 'create' : 'list');
 const tab = ref('info');
 const gallery = ref([]);
 const removedImageIds = ref([]);
+const previewOpen = ref(false);
+const previewSrc = ref('');
+const libraryOpen = ref(false);
 const tags = ref([]);
 const tagQuery = ref('');
 const tagSuggestions = ref([]);
@@ -46,6 +51,7 @@ const selectedType = computed(() => types.value.find((type) => type.id === form.
 const languages = computed(() => selectedType.value?.languages ?? []);
 const typeLocked = computed(() => !selectedType.value?.active);
 const customerId = computed(() => selectedType.value?.customer?.id ?? null);
+const websiteId = computed(() => selectedType.value?.website?.id ?? null);
 const imageOrders = computed(() => gallery.value.map((_, index) => index + 1));
 const linked = computed(() => (record.value?.children_count ?? 0) > 0 || (record.value?.product_count ?? 0) > 0);
 const afterSaveOptions = computed(() => [
@@ -182,7 +188,7 @@ function excludedIds() {
 
 function releaseGallery() {
     gallery.value.forEach((image) => {
-        if (!image.saved && image.url) {
+        if (!image.saved && image.file && image.url) {
             URL.revokeObjectURL(image.url);
         }
     });
@@ -368,17 +374,22 @@ function requestBody() {
     }
 
     let fileIndex = 0;
+    const useSlots = !creating.value || gallery.value.some((image) => image.libraryId || image.saved);
 
     gallery.value.forEach((image) => {
         if (image.saved) {
-            if (!creating.value) {
-                body.append('image_slots[]', `id:${image.id}`);
-            }
+            body.append('image_slots[]', `id:${image.id}`);
 
             return;
         }
 
-        if (!creating.value) {
+        if (image.libraryId) {
+            body.append('image_slots[]', `lib:${image.libraryId}`);
+
+            return;
+        }
+
+        if (useSlots) {
             body.append('image_slots[]', `new:${fileIndex}`);
         }
 
@@ -554,9 +565,30 @@ function removeImage(index) {
         removedImageIds.value.push(removed.id);
     }
 
-    if (removed?.url && !removed.saved) {
+    if (removed?.file && removed?.url) {
         URL.revokeObjectURL(removed.url);
     }
+}
+
+function addLibraryImages(images) {
+    const used = new Set(gallery.value.map((image) => image.libraryId).filter(Boolean));
+    const next = [...gallery.value];
+
+    images.forEach((image) => {
+        if (used.has(image.id)) {
+            return;
+        }
+
+        used.add(image.id);
+        next.push({
+            key: `lib-${image.id}-${next.length}`,
+            saved: false,
+            libraryId: image.id,
+            url: image.url
+        });
+    });
+
+    gallery.value = next;
 }
 
 function confirmRemove(index) {
@@ -568,6 +600,11 @@ function confirmRemove(index) {
         rejectLabel: t('actions.cancel'),
         accept: () => removeImage(index)
     });
+}
+
+function previewImage(image) {
+    previewSrc.value = image.url;
+    previewOpen.value = true;
 }
 
 async function searchTags(event) {
@@ -861,11 +898,16 @@ onMounted(async () => {
                             <p class="mb-3 text-muted-color">{{ t('contents.dropImages') }}</p>
                             <input id="category-images" type="file" accept=".jpg,.jpeg,.png,image/jpeg,image/png" multiple class="hidden" @change="onPickImages" />
                             <label for="category-images" class="p-button">{{ t('contents.selectImages') }}</label>
+                            <div class="mt-3">
+                                <Button type="button" :label="t('menu.mediaLibrary')" icon="pi pi-images" severity="secondary" :disabled="!websiteId" @click="libraryOpen = true" />
+                            </div>
                         </div>
                         <div v-if="gallery.length" class="mt-4 grid grid-cols-2 gap-4 md:grid-cols-4">
                             <div v-for="(image, index) in gallery" :key="image.key" class="relative rounded-border border border-surface p-2 text-center">
                                 <Tag v-if="index === 0" :value="t('contents.primary')" severity="success" class="absolute top-2 right-2 z-10" />
-                                <img :src="image.url" alt="" class="mx-auto max-h-40 w-full object-contain" />
+                                <button type="button" class="block w-full cursor-pointer" :aria-label="t('contents.previewImage')" @click="previewImage(image)">
+                                    <img :src="image.url" alt="" class="mx-auto max-h-40 w-full object-contain" />
+                                </button>
                                 <Select :modelValue="index + 1" :options="imageOrders" class="mt-2 w-full" :aria-label="t('contents.order')" @update:modelValue="(value) => moveImage(index, Number(value) - 1)" />
                                 <Button type="button" class="mt-2" icon="pi pi-trash" rounded text severity="danger" :aria-label="t('actions.delete')" @click="confirmRemove(index)" />
                             </div>
@@ -927,6 +969,8 @@ onMounted(async () => {
                 <Button type="submit" :label="t('actions.save')" icon="pi pi-check" :loading="saving" :disabled="!selectedType" />
             </div>
         </form>
+        <ImagePreviewDialog v-model:visible="previewOpen" :src="previewSrc" :alt="t('contents.image')" />
+        <MediaLibraryPicker v-model:visible="libraryOpen" :website-id="websiteId" @select="addLibraryImages" />
     </div>
 </template>
 

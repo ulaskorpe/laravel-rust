@@ -690,6 +690,86 @@ class ContentTest extends TestCase
         Storage::disk('public')->assertMissing($this->thumbPath($typeMedia, 'default'));
     }
 
+    public function test_content_attaches_library_media_without_copying_the_file(): void
+    {
+        Storage::fake('public');
+
+        $website = WebSite::factory()->for($this->company)->create([
+            'domain' => 'reuse.example',
+            'languages' => ['TR'],
+            'allowed_users' => [$this->member->id],
+        ]);
+        $other = WebSite::factory()->for($this->company)->create([
+            'domain' => 'other.example',
+            'languages' => ['TR'],
+            'allowed_users' => [$this->member->id],
+        ]);
+        $created = $this->actingAs($this->superAdmin)
+            ->postJson('/api/content-types', $this->typePayload($website, [
+                'has_images' => true,
+                'has_lang' => false,
+            ]))
+            ->assertCreated()
+            ->json('data');
+
+        $libraryId = $this->actingAs($this->superAdmin)
+            ->post('/api/media-library', [
+                'website_id' => $website->id,
+                'images' => [UploadedFile::fake()->image('stock.png', 40, 40)],
+            ])
+            ->assertCreated()
+            ->json('data.0.id');
+        $foreignId = $this->actingAs($this->superAdmin)
+            ->post('/api/media-library', [
+                'website_id' => $other->id,
+                'images' => [UploadedFile::fake()->image('foreign.png', 40, 40)],
+            ])
+            ->assertCreated()
+            ->json('data.0.id');
+
+        $source = Media::query()->findOrFail($libraryId);
+
+        $this->actingAs($this->member)
+            ->post('/api/contents', [
+                'content_type_id' => $created['id'],
+                'title' => 'Kütüphane',
+                'items' => [
+                    ['field_id' => $created['fields'][0]['id'], 'content' => '<p>Gövde</p>'],
+                ],
+                'image_slots' => ['lib:'.$libraryId],
+            ], ['Accept' => 'application/json'])
+            ->assertCreated();
+
+        $content = Content::query()->where('title', 'Kütüphane')->firstOrFail();
+        $attached = $content->images()->firstOrFail();
+
+        $this->assertNotSame($source->id, $attached->id);
+        $this->assertSame($source->path, $attached->path);
+        $this->assertSame(Media::CONTENT, $attached->model);
+        $this->assertSame($content->id, $attached->model_id);
+        $this->assertSame(1, $attached->count);
+        $this->assertSame(2, Media::query()->where('path', $source->path)->count());
+
+        $this->actingAs($this->member)
+            ->post('/api/contents', [
+                'content_type_id' => $created['id'],
+                'title' => 'Yabancı',
+                'items' => [
+                    ['field_id' => $created['fields'][0]['id'], 'content' => '<p>Gövde</p>'],
+                ],
+                'image_slots' => ['lib:'.$foreignId],
+            ], ['Accept' => 'application/json'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('image_slots');
+
+        $attached->delete();
+        Storage::disk('public')->assertExists($source->path);
+        $this->assertNotNull(Media::query()->find($source->id));
+
+        $source->delete();
+        Storage::disk('public')->assertMissing($source->path);
+    }
+
     /**
      * @param  array<string, mixed>  $overrides
      */

@@ -105,6 +105,45 @@ class ActivityLogTest extends TestCase
         $this->actingAs($this->admin)->getJson('/api/system/activity/users')->assertForbidden();
     }
 
+    public function test_user_suspend_and_role_changes_create_activity_rows(): void
+    {
+        $this->actingAs($this->superAdmin);
+
+        $this->postJson('/api/users/'.$this->member->id.'/suspend')->assertOk();
+        $this->assertDatabaseHas('activity_log', [
+            'subject_type' => User::class,
+            'subject_id' => $this->member->id,
+            'event' => 'updated',
+        ], 'activity');
+
+        $suspended = Activity::query()
+            ->where('subject_id', $this->member->id)
+            ->where('event', 'updated')
+            ->latest('id')
+            ->first();
+
+        $this->assertNotNull($suspended->attribute_changes['attributes']['suspended'] ?? null);
+        $this->assertNull($suspended->attribute_changes['old']['suspended'] ?? null);
+
+        $this->postJson('/api/users/'.$this->member->id.'/unsuspend')->assertOk();
+
+        $this->putJson('/api/users/'.$this->member->id, [
+            'name' => $this->member->name,
+            'email' => $this->member->email,
+            'company_id' => $this->member->company_id,
+            'role' => 'admin',
+        ])->assertOk();
+
+        $roleChange = Activity::query()
+            ->where('subject_id', $this->member->id)
+            ->where('event', 'updated')
+            ->latest('id')
+            ->first();
+
+        $this->assertSame('admin', $roleChange->attribute_changes['attributes']['role'] ?? null);
+        $this->assertSame('user', $roleChange->attribute_changes['old']['role'] ?? null);
+    }
+
     public function test_a_super_admin_can_filter_login_logs(): void
     {
         LoginLog::query()->create(['user_id' => $this->admin->id, 'email' => $this->admin->email, 'event' => LoginLog::LOGIN, 'ip_address' => '10.0.0.1']);
@@ -123,6 +162,17 @@ class ActivityLogTest extends TestCase
             ->assertOk()
             ->assertJsonPath('meta.total', 1)
             ->assertJsonPath('data.0.event', LoginLog::FAILED);
+
+        $this->actingAs($this->superAdmin)
+            ->getJson('/api/system/login-logs/users')
+            ->assertOk()
+            ->assertJsonCount(1, 'data')
+            ->assertJsonPath('data.0.name', $this->admin->name);
+
+        $this->actingAs($this->superAdmin)
+            ->getJson('/api/system/login-logs/users?event=failed')
+            ->assertOk()
+            ->assertJsonPath('data', []);
 
         $this->actingAs($this->superAdmin)
             ->getJson('/api/system/login-logs?event=unknown')

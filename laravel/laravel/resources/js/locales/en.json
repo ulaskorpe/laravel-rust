@@ -11,6 +11,7 @@
         "categories": "Categories",
         "categoryTypes": "Category types",
         "categoryRecords": "Categories",
+        "mediaLibrary": "Media library",
         "systemData": "System Data",
         "locations": "Locations",
         "countries": "Countries",
@@ -301,6 +302,7 @@
         "selectImages": "Select images (png / jpg)",
         "imageFormat": "Only png and jpg files can be uploaded.",
         "image": "Image",
+        "previewImage": "View image",
         "primary": "Primary",
         "searchTitle": "Search in title",
         "clearFilters": "Clear filters",
@@ -343,6 +345,19 @@
         "hint": "Pick from the list, or press Enter to add a new tag. The same tag cannot be added twice.",
         "remove": "Remove tag",
         "pickCustomer": "Choose a customer first."
+    },
+    "mediaLibrary": {
+        "hint": "Images stored for websites you can access.",
+        "empty": "No media found.",
+        "loading": "Loading media…",
+        "search": "Search filename",
+        "allWebsites": "All websites",
+        "addImages": "Add images",
+        "upload": "Upload",
+        "uploaded": "Images uploaded.",
+        "website": "Website",
+        "pickWebsite": "Choose a website",
+        "addSelected": "Add selected"
     },
     "users": {
         "title": "Users",

@@ -16,6 +16,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KeywordController;
 use App\Http\Controllers\LoginLogController;
 use App\Http\Controllers\MediaController;
+use App\Http\Controllers\MediaLibraryController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SystemRecordController;
@@ -54,6 +55,8 @@ Route::middleware('auth')->group(function () {
     Route::put('/api/profile/password', [ProfileController::class, 'password'])->name('profile.password');
     Route::patch('/api/settings', [SettingsController::class, 'update'])->name('settings.update');
     Route::post('/api/settings/avatar', [SettingsController::class, 'avatar'])->name('settings.avatar');
+    Route::get('/api/media-library', [MediaLibraryController::class, 'index'])->name('media-library.index');
+    Route::post('/api/media-library', [MediaLibraryController::class, 'store'])->name('media-library.store');
     Route::get('/api/contents/navigation', [ContentController::class, 'navigation'])->name('contents.navigation');
     Route::get('/api/contents/form', [ContentController::class, 'form'])->name('contents.form');
     Route::get('/api/contents/youtube', [ContentController::class, 'youtube'])->name('contents.youtube');
@@ -82,6 +85,7 @@ Route::middleware(['auth', 'role:super-admin'])->group(function () {
     Route::put('/api/system/activity/{activity}', [ActivityLogController::class, 'update'])->whereNumber('activity')->name('activity.update');
     Route::delete('/api/system/activity/{activity}', [ActivityLogController::class, 'destroy'])->whereNumber('activity')->name('activity.destroy');
     Route::get('/api/system/login-logs/options', [LoginLogController::class, 'options'])->name('login-logs.options');
+    Route::get('/api/system/login-logs/users', [LoginLogController::class, 'users'])->name('login-logs.users');
     Route::get('/api/system/login-logs', [LoginLogController::class, 'index'])->name('login-logs.index');
     Route::get('/api/system/counters/options', [CounterController::class, 'options'])->name('counters.options');
     Route::get('/api/system/counters', [CounterController::class, 'index'])->name('counters.index');

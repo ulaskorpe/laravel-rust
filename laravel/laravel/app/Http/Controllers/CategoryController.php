@@ -197,6 +197,22 @@ class CategoryController extends Controller
         abort_unless($actor->visibleCategories()->whereKey($category->id)->exists(), 404);
     }
 
+    private function libraryMedia(User $actor, WebSite $website, int $id): Media
+    {
+        $row = $actor->visibleMedia()
+            ->where('website_id', $website->id)
+            ->whereKey($id)
+            ->first();
+
+        if (! $row instanceof Media || ! is_string($row->path) || $row->path === '') {
+            throw ValidationException::withMessages([
+                'image_slots' => __('The selected image is invalid.'),
+            ]);
+        }
+
+        return $row;
+    }
+
     /**
      * @param  Builder<WebSite>|Builder<Company>  $visible
      */
@@ -349,13 +365,14 @@ class CategoryController extends Controller
 
         $slots = array_values($request->input('image_slots', []));
         $files = $request->file('images', []);
+        $thumbnailSizes = $type->website->thumbnailSizes();
 
         if ($slots === []) {
             $next = (int) $category->images()->max('count');
 
             foreach ($files as $file) {
                 $next++;
-                $media->store($actor, $type->website, $file, 'image', Media::CATEGORY, $category->id, $next);
+                $media->store($actor, $type->website, $file, 'image', Media::CATEGORY, $category->id, $next, $thumbnailSizes);
             }
 
             return;
@@ -364,6 +381,7 @@ class CategoryController extends Controller
         $remaining = $category->images()->get()->keyBy('id');
         $seenIds = [];
         $seenFiles = [];
+        $seenLibrary = [];
 
         foreach ($slots as $index => $slot) {
             $position = $index + 1;
@@ -398,7 +416,22 @@ class CategoryController extends Controller
                 }
 
                 $seenFiles[$fileIndex] = true;
-                $media->store($actor, $type->website, $file, 'image', Media::CATEGORY, $category->id, $position);
+                $media->store($actor, $type->website, $file, 'image', Media::CATEGORY, $category->id, $position, $thumbnailSizes);
+
+                continue;
+            }
+
+            if (preg_match('/^lib:(\d+)$/', (string) $slot, $match) === 1) {
+                $sourceId = (int) $match[1];
+
+                if (isset($seenLibrary[$sourceId])) {
+                    throw ValidationException::withMessages([
+                        'image_slots' => __('The image order is not valid.'),
+                    ]);
+                }
+
+                $seenLibrary[$sourceId] = true;
+                $media->attach($actor, $type->website, $this->libraryMedia($actor, $type->website, $sourceId), Media::CATEGORY, $category->id, $position);
 
                 continue;
             }

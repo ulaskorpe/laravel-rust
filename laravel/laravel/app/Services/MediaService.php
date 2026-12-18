@@ -48,7 +48,7 @@ class MediaService
         $extension = strtolower((string) preg_replace('/[^a-z0-9]+/i', '', $file->getClientOriginalExtension() ?: $file->extension()));
         $extension = $extension !== '' ? $extension : 'bin';
         $prefix = preg_match('/^[a-z0-9_-]+$/', $name) ? $name : 'file';
-        $filename = $prefix.'_'.Str::lower(Str::random(8)).'.'.$extension;
+        $filename = $prefix.'_'.Str::lower((string) Str::ulid()).'.'.$extension;
         $directory = $this->directory($website);
         $stored = $file->storeAs($directory, $filename, 'public');
 
@@ -67,6 +67,25 @@ class MediaService
             'count' => $count,
             'path' => $stored,
             'size' => $file->getSize(),
+        ]);
+    }
+
+    /**
+     * Point a new row at an existing file. The bytes stay on disk once.
+     */
+    public function attach(User $user, WebSite $website, Media $source, string $model, int $modelId, int $count): Media
+    {
+        $website->loadMissing('company.customer');
+
+        return Media::query()->create([
+            'user_id' => $user->id,
+            'website_id' => $website->id,
+            'customer_id' => $source->customer_id ?: $website->company?->customer_id,
+            'model' => $model,
+            'model_id' => $modelId,
+            'count' => $count,
+            'path' => $source->path,
+            'size' => $source->size,
         ]);
     }
 

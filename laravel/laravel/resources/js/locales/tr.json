@@ -11,6 +11,7 @@
         "categories": "Kategoriler",
         "categoryTypes": "Kategori tipleri",
         "categoryRecords": "Kategoriler",
+        "mediaLibrary": "Medya kütüphanesi",
         "systemData": "Sistem verisi",
         "locations": "Konumlar",
         "countries": "Ülkeler",
@@ -301,6 +302,7 @@
         "selectImages": "Görsel seç (png / jpg)",
         "imageFormat": "Yalnızca png ve jpg yüklenebilir.",
         "image": "Görsel",
+        "previewImage": "Görseli görüntüle",
         "primary": "Birincil",
         "searchTitle": "Başlıkta ara",
         "clearFilters": "Filtreleri temizle",
@@ -343,6 +345,19 @@
         "hint": "Listeden seçin veya yeni etiket için Enter'a basın. Aynı etiket bir kayda iki kez eklenemez.",
         "remove": "Etiketi kaldır",
         "pickCustomer": "Önce müşteri seçin."
+    },
+    "mediaLibrary": {
+        "hint": "Erişebildiğiniz web sitelerine ait görseller.",
+        "empty": "Medya bulunamadı.",
+        "loading": "Medya yükleniyor…",
+        "search": "Dosya adında ara",
+        "allWebsites": "Tüm web siteleri",
+        "addImages": "Görsel ekle",
+        "upload": "Yükle",
+        "uploaded": "Görseller yüklendi.",
+        "website": "Web sitesi",
+        "pickWebsite": "Web sitesi seçin",
+        "addSelected": "Seçilenleri ekle"
     },
     "users": {
         "title": "Kullanıcılar",

@@ -152,7 +152,7 @@ class ContentController extends Controller
             'remove_images' => ['nullable', 'array'],
             'remove_images.*' => ['integer'],
             'image_slots' => ['nullable', 'array'],
-            'image_slots.*' => ['string', 'regex:/^(id:\d+|new:\d+)$/'],
+            'image_slots.*' => ['string', 'regex:/^(id:\d+|new:\d+|lib:\d+)$/'],
         ]);
 
         $actor = $this->actor($request);
@@ -265,6 +265,8 @@ class ContentController extends Controller
             'items.*.content' => ['nullable', 'string'],
             'images' => ['nullable', 'array'],
             'images.*' => ['file', 'mimes:jpg,jpeg,png', 'max:5120'],
+            'image_slots' => ['nullable', 'array'],
+            'image_slots.*' => ['string', 'regex:/^(id:\d+|new:\d+|lib:\d+)$/'],
             'tag_ids' => ['nullable', 'array'],
             'tag_ids.*' => ['integer'],
         ]);
@@ -289,7 +291,7 @@ class ContentController extends Controller
             ]);
         }
 
-        if (! $type->has_images && $request->hasFile('images')) {
+        if (! $type->has_images && ($request->hasFile('images') || $request->filled('image_slots'))) {
             throw ValidationException::withMessages([
                 'images' => __('This content type does not accept images.'),
             ]);
@@ -312,9 +314,7 @@ class ContentController extends Controller
             ]);
         }
 
-        $thumbnailSizes = $media->contentThumbnailSizes($type->resize_array, $type->website);
-
-        $content = DB::transaction(function () use ($request, $actor, $type, $validated, $items, $lang, $position, $media, $thumbnailSizes) {
+        $content = DB::transaction(function () use ($request, $actor, $type, $validated, $items, $lang, $position, $media) {
             $content = Content::query()->create([
                 'title' => $validated['title'],
                 'content_type_id' => $type->id,
@@ -339,9 +339,7 @@ class ContentController extends Controller
 
             $this->place($content, $position);
 
-            foreach ($request->file('images', []) as $index => $file) {
-                $media->store($actor, $type->website, $file, 'image', Media::CONTENT, $content->id, $index + 1, $thumbnailSizes);
-            }
+            $this->syncImages($request, $actor, $type, $content, $media);
 
             if ($type->has_keywords) {
                 $this->attachTags($content, (int) ($type->website->company?->customer_id ?? 0), $validated['tag_ids'] ?? []);
@@ -400,6 +398,22 @@ class ContentController extends Controller
         return $this->visibleType($actor, (int) $content->content_type_id);
     }
 
+    private function libraryMedia(User $actor, WebSite $website, int $id): Media
+    {
+        $row = $actor->visibleMedia()
+            ->where('website_id', $website->id)
+            ->whereKey($id)
+            ->first();
+
+        if (! $row instanceof Media || ! is_string($row->path) || $row->path === '') {
+            throw ValidationException::withMessages([
+                'image_slots' => __('The selected image is invalid.'),
+            ]);
+        }
+
+        return $row;
+    }
+
     /**
      * @return array<string, mixed>
      */
@@ -419,6 +433,7 @@ class ContentController extends Controller
             'has_images' => (bool) $type->has_images,
             'has_keywords' => (bool) $type->has_keywords,
             'customer_id' => (int) ($website->company?->customer_id ?? 0),
+            'website_id' => (int) $website->id,
             'has_seo' => (bool) $type->has_seo,
             'has_lang' => (bool) $type->has_lang,
             'has_link' => (bool) $type->has_link,
@@ -497,6 +512,7 @@ class ContentController extends Controller
         $remaining = $content->images()->get()->keyBy('id');
         $seenIds = [];
         $seenFiles = [];
+        $seenLibrary = [];
 
         foreach ($slots as $index => $slot) {
             $position = $index + 1;
@@ -532,6 +548,21 @@ class ContentController extends Controller
 
                 $seenFiles[$fileIndex] = true;
                 $media->store($actor, $type->website, $file, 'image', Media::CONTENT, $content->id, $position, $thumbnailSizes);
+
+                continue;
+            }
+
+            if (preg_match('/^lib:(\d+)$/', (string) $slot, $match) === 1) {
+                $sourceId = (int) $match[1];
+
+                if (isset($seenLibrary[$sourceId])) {
+                    throw ValidationException::withMessages([
+                        'image_slots' => __('The image order is not valid.'),
+                    ]);
+                }
+
+                $seenLibrary[$sourceId] = true;
+                $media->attach($actor, $type->website, $this->libraryMedia($actor, $type->website, $sourceId), Media::CONTENT, $content->id, $position);
 
                 continue;
             }

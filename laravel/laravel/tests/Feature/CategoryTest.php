@@ -549,6 +549,57 @@ class CategoryTest extends TestCase
             ->assertJsonValidationErrors('images.0');
     }
 
+    public function test_category_attaches_library_media_for_its_website(): void
+    {
+        Storage::fake('public');
+
+        $website = $this->website(['domain' => 'cat-lib.example']);
+        $other = $this->website(['domain' => 'cat-other.example']);
+        $type = $this->type($website);
+        $this->type($other);
+
+        $libraryId = $this->actingAs($this->admin)
+            ->post('/api/media-library', [
+                'website_id' => $website->id,
+                'images' => [UploadedFile::fake()->image('stock.png', 40, 40)],
+            ])
+            ->assertCreated()
+            ->json('data.0.id');
+        $foreignId = $this->actingAs($this->admin)
+            ->post('/api/media-library', [
+                'website_id' => $other->id,
+                'images' => [UploadedFile::fake()->image('foreign.png', 40, 40)],
+            ])
+            ->assertCreated()
+            ->json('data.0.id');
+
+        $source = Media::query()->findOrFail($libraryId);
+
+        $created = $this->actingAs($this->admin)
+            ->post('/api/categories', $this->categoryPayload($type->id, [
+                'image_slots' => ['lib:'.$libraryId],
+            ]), ['Accept' => 'application/json'])
+            ->assertCreated()
+            ->json('data');
+
+        $this->assertCount(1, $created['images']);
+        $this->assertSame($created['images'][0]['id'], $created['icon']);
+        $attached = Media::query()->findOrFail($created['images'][0]['id']);
+        $this->assertNotSame($source->id, $attached->id);
+        $this->assertSame($source->path, $attached->path);
+        $this->assertSame(Media::CATEGORY, $attached->model);
+        $this->assertSame($created['id'], $attached->model_id);
+        $this->assertSame(1, $attached->count);
+
+        $this->actingAs($this->admin)
+            ->post('/api/categories', $this->categoryPayload($type->id, [
+                'name' => ['tr' => 'Yabanci', 'en' => 'Foreign'],
+                'image_slots' => ['lib:'.$foreignId],
+            ]), ['Accept' => 'application/json'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors('image_slots');
+    }
+
     /**
      * @return list<string>
      */

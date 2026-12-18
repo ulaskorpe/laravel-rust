@@ -96,6 +96,7 @@ const items = computed(() =>
                 { label: t('menu.categoryRecords'), icon: 'pi pi-fw pi-list', to: '/categories', path: '/list', staff: false }
             ]
         },
+        { label: t('menu.mediaLibrary'), icon: 'pi pi-fw pi-images', to: '/media-library', staff: false },
         { label: t('menu.tags'), icon: 'pi pi-fw pi-tag', to: '/tags', staff: false }
     ]
         .filter((item) => item && allowed(item))

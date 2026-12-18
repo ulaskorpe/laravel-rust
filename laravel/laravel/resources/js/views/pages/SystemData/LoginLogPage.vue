@@ -24,16 +24,24 @@ const severities = {
     suspended: 'warn'
 };
 
-const { rows, total, loading, error, first, perPage, load, apply, onPage } = usePagedList(
-    () => '/api/system/login-logs',
-    () => ({
-        search: search.value,
-        event: eventName.value,
-        user_id: userId.value,
-        start: start.value,
-        end: end.value
-    })
-);
+const filters = () => ({
+    search: search.value,
+    event: eventName.value,
+    user_id: userId.value,
+    start: start.value,
+    end: end.value
+});
+
+const { rows, total, loading, error, first, perPage, load, apply: applyList, onPage } = usePagedList(() => '/api/system/login-logs', filters);
+
+async function loadUsers() {
+    const payload = await apiGet('/api/system/login-logs/users', filters());
+    users.value = payload.data;
+}
+
+function apply() {
+    return Promise.all([applyList(), loadUsers()]);
+}
 
 function applyDates() {
     if (start.value && end.value && start.value > end.value) {
@@ -48,8 +56,7 @@ function applyDates() {
 onMounted(async () => {
     const payload = await apiGet('/api/system/login-logs/options');
     events.value = payload.events;
-    users.value = payload.users;
-    await load();
+    await Promise.all([load(), loadUsers()]);
 });
 </script>
 
