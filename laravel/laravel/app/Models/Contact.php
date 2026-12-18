@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ContactStatus;
+use App\Models\Concerns\RecordsActivity;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Fillable(['integration_id', 'external_id', 'full_name', 'phone', 'email', 'status', 'tags', 'notes', 'last_seen_at'])]
 class Contact extends Model
 {
-    use SoftDeletes;
+    use RecordsActivity, SoftDeletes;
 
     /**
      * @return array<string, string>

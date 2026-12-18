@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\Channel;
 use App\Enums\IntegrationProvider;
 use App\Enums\IntegrationStatus;
+use App\Models\Concerns\RecordsActivity;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Model;
@@ -16,7 +17,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[Hidden(['credentials', 'webhook_secret'])]
 class Integration extends Model
 {
-    use SoftDeletes;
+    use RecordsActivity, SoftDeletes;
 
     /**
      * @return array<string, string>

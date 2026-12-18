@@ -25,6 +25,10 @@
         <env name="CACHE_STORE" value="array"/>
         <env name="DB_CONNECTION" value="sqlite"/>
         <env name="DB_DATABASE" value=":memory:"/>
+        <env name="DB_COUNTERS_DATABASE" value=":memory:"/>
+        <env name="DB_LOCATIONS_DATABASE" value=":memory:"/>
+        <env name="DB_CALENDAR_DATABASE" value=":memory:"/>
+        <env name="DB_ACTIVITY_DATABASE" value=":memory:"/>
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>

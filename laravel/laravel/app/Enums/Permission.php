@@ -23,6 +23,12 @@ enum Permission: string
     case ContentTypesView = 'content-types.view';
     case ContentTypesManage = 'content-types.manage';
 
+    case CategoryTypesView = 'category-types.view';
+    case CategoryTypesManage = 'category-types.manage';
+
+    case CategoriesView = 'categories.view';
+    case CategoriesManage = 'categories.manage';
+
     case ConversationsView = 'conversations.view';
 
     /**

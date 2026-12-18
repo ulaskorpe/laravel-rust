@@ -14,6 +14,8 @@ class Counter extends Model
     /** @use HasFactory<CounterFactory> */
     use HasFactory;
 
+    protected $connection = 'counters';
+
     /**
      * @return array<string, string>
      */

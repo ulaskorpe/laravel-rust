@@ -71,7 +71,7 @@ const typeTitle = computed(() => {
 });
 
 const afterCreateOptions = computed(() => [
-    { value: 'create', label: t('contents.addAnother') },
+    ...(meta.value?.single ? [] : [{ value: 'create', label: t('contents.addAnother') }]),
     { value: 'list', label: t('contents.backToNamedList', { name: typeTitle.value || t('menu.contents') }) },
     { value: 'edit', label: t('contents.stayOnUpdate') }
 ]);
@@ -509,7 +509,7 @@ async function detachTag(tag) {
 }
 
 async function save() {
-    if (!meta.value || meta.value.single || saving.value) {
+    if (!meta.value || saving.value || (meta.value.single && !editing.value)) {
         return;
     }
 
@@ -658,7 +658,7 @@ async function save() {
 
         <p v-if="missing" class="text-red-500">{{ t('errors.notFound') }}</p>
         <p v-else-if="loading" class="text-muted-color">…</p>
-        <p v-else-if="meta?.single" class="text-muted-color">{{ t('contents.singleLocked') }}</p>
+        <p v-else-if="meta?.single && !editing" class="text-muted-color">{{ t('contents.singleLocked') }}</p>
 
         <form v-else-if="meta" class="flex flex-col gap-4" @submit.prevent="save">
             <p v-if="error" class="text-red-500">{{ error }}</p>

@@ -211,7 +211,7 @@ class WebsiteController extends Controller
 
         $valid = User::query()
             ->where('company_id', $company->id)
-            ->role(Role::Admin->value)
+            ->role(Role::User->value)
             ->whereIn('id', $requested)
             ->pluck('id')
             ->map(fn (mixed $id): int => (int) $id)
@@ -432,5 +432,4 @@ class WebsiteController extends Controller
 
         return $thumbs;
     }
-
 }

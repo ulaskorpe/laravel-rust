@@ -51,5 +51,19 @@
     "passwords.reset": "Şifreniz sıfırlandı.",
     "passwords.user": "Bu şifre sıfırlama bağlantısı geçersiz veya süresi dolmuş.",
     "passwords.token": "Bu şifre sıfırlama bağlantısı geçersiz veya süresi dolmuş.",
-    "passwords.throttled": "Lütfen tekrar denemeden önce bekleyin."
+    "passwords.throttled": "Lütfen tekrar denemeden önce bekleyin.",
+    "This category type is linked to :count categories.": "Bu kategori tipi :count kategoriye bağlı.",
+    "The selected category type is invalid.": "Seçilen kategori tipi geçersiz.",
+    "The selected parent category is invalid.": "Seçilen üst kategori geçersiz.",
+    "A category cannot be placed under itself.": "Bir kategori kendi altına taşınamaz.",
+    "A name is required for :language.": ":language için ad zorunludur.",
+    "The selected icon is invalid.": "Seçilen ikon geçersiz.",
+    "This category has subcategories.": "Bu kategorinin alt kategorileri var.",
+    "This category is linked to :count records.": "Bu kategori :count kayda bağlı.",
+    "The selected town is invalid.": "Seçilen ilçe geçersiz.",
+    "The selected district is invalid.": "Seçilen semt geçersiz.",
+    "This record is linked to other records.": "Bu kayıt başka kayıtlara bağlı.",
+    "The :name field must be valid JSON.": ":name alanı geçerli bir JSON olmalıdır.",
+    "Pick a customer, company, or website.": "Bir müşteri, şirket veya web sitesi seçin.",
+    "No website matches this selection.": "Bu seçime uyan web sitesi yok."
 }

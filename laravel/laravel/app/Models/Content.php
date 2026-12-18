@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsActivity;
 use Database\Factories\ContentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -9,6 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -35,7 +37,7 @@ use Illuminate\Validation\ValidationException;
 class Content extends Model
 {
     /** @use HasFactory<ContentFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory, RecordsActivity, SoftDeletes;
 
     protected static function booted(): void
     {
@@ -91,6 +93,16 @@ class Content extends Model
     public function items(): HasMany
     {
         return $this->hasMany(ContentItem::class);
+    }
+
+    /**
+     * Gallery images, ordered for the content form.
+     *
+     * @return MorphMany<Media, $this>
+     */
+    public function images(): MorphMany
+    {
+        return $this->morphMany(Media::class, 'owner', 'model', 'model_id')->orderBy('count')->orderBy('id');
     }
 
     /**

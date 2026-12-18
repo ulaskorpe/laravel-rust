@@ -34,6 +34,8 @@ const dialog = ref(false);
 const saving = ref(false);
 const fieldErrors = ref({});
 const form = ref(emptyForm());
+const companyUsers = ref([]);
+const companyAdmins = ref([]);
 
 const filterCompanies = computed(() => companies.value.filter((company) => !superAdmin.value || !customerId.value || company.customer?.id === customerId.value));
 
@@ -59,7 +61,7 @@ const statusBadge = {
 };
 
 function emptyForm() {
-    return { domain: '', customer_id: null, company_id: null, languages: ['TR', 'EN'] };
+    return { domain: '', customer_id: null, company_id: null, languages: ['TR', 'EN'], allowed_users: [] };
 }
 
 function statusClass(status) {
@@ -93,12 +95,35 @@ function openCreate() {
     form.value = { ...emptyForm(), customer_id: customerId.value, company_id: companyId.value };
     fieldErrors.value = {};
     dialog.value = true;
+    loadAssignableUsers();
 }
 
 function onFormCustomerChange() {
     if (!formCompanies.value.some((company) => company.id === form.value.company_id)) {
         form.value.company_id = null;
     }
+
+    loadAssignableUsers();
+}
+
+async function loadAssignableUsers() {
+    if (!form.value.company_id) {
+        companyUsers.value = [];
+        companyAdmins.value = [];
+        form.value.allowed_users = [];
+
+        return;
+    }
+
+    const companyId = form.value.company_id;
+    const [users, admins] = await Promise.all([
+        apiGet(`/api/companies/${companyId}/users`, { role: 'user', per_page: 100 }),
+        apiGet(`/api/companies/${companyId}/users`, { role: 'admin', per_page: 100 })
+    ]);
+    companyUsers.value = users.data;
+    companyAdmins.value = admins.data;
+    const ids = new Set(companyUsers.value.map((account) => account.id));
+    form.value.allowed_users = form.value.allowed_users.filter((id) => ids.has(id));
 }
 
 function toggleLanguage(language, checked) {
@@ -130,7 +155,8 @@ async function save() {
         await apiSend('/api/websites', 'POST', {
             domain: form.value.domain,
             company_id: form.value.company_id,
-            languages: form.value.languages
+            languages: form.value.languages,
+            allowed_users: form.value.allowed_users
         });
         dialog.value = false;
         toast.add({ severity: 'success', summary: t('websites.saved'), life: 3000 });
@@ -210,7 +236,7 @@ onMounted(async () => {
         </DataTable>
     </div>
 
-    <Dialog v-model:visible="dialog" modal :header="t('websites.create')" class="w-full md:w-[32rem]">
+    <Dialog v-model:visible="dialog" modal :header="t('websites.create')" class="w-full md:w-[42rem]">
         <form class="flex flex-col gap-4" @submit.prevent="save">
             <div v-if="superAdmin" class="flex flex-col gap-2">
                 <label for="website-customer">{{ t('fields.customer') }}</label>
@@ -218,7 +244,7 @@ onMounted(async () => {
             </div>
             <div class="flex flex-col gap-2">
                 <label for="website-company">{{ t('fields.company') }}</label>
-                <Select id="website-company" v-model="form.company_id" :options="formCompanies" optionLabel="name" optionValue="id" filter :disabled="companyLocked" :placeholder="companyLocked ? t('users.pickCustomerFirst') : t('fields.company')" />
+                <Select id="website-company" v-model="form.company_id" :options="formCompanies" optionLabel="name" optionValue="id" filter :disabled="companyLocked" :placeholder="companyLocked ? t('users.pickCustomerFirst') : t('fields.company')" @change="loadAssignableUsers" />
                 <small v-if="fieldErrors.company_id" class="text-red-500">{{ fieldErrors.company_id[0] }}</small>
             </div>
             <div class="flex flex-col gap-2">
@@ -238,6 +264,19 @@ onMounted(async () => {
                         <label for="create-lang-en">EN</label>
                     </div>
                 </div>
+            </div>
+            <div v-if="companyAdmins.length" class="flex flex-col gap-2">
+                <span class="font-medium">{{ t('websites.companyAdmins') }}</span>
+                <div class="flex flex-wrap gap-2">
+                    <Tag v-for="account in companyAdmins" :key="account.id" :value="account.name" />
+                </div>
+                <small class="text-muted-color">{{ t('websites.companyAdminsHint') }}</small>
+            </div>
+            <div class="flex flex-col gap-2">
+                <label for="website-users">{{ t('websites.allowedUsers') }}</label>
+                <MultiSelect id="website-users" v-model="form.allowed_users" :options="companyUsers" optionLabel="name" optionValue="id" filter display="chip" class="w-full" :disabled="!form.company_id" :placeholder="t('websites.allowedUsers')" />
+                <small class="text-muted-color">{{ t('websites.allowedUsersHint') }}</small>
+                <small v-if="fieldErrors.allowed_users" class="text-red-500">{{ fieldErrors.allowed_users[0] }}</small>
             </div>
             <div class="flex justify-end gap-2">
                 <Button type="button" :label="t('actions.cancel')" severity="secondary" @click="dialog = false" />

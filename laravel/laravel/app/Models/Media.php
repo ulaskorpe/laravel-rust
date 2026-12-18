@@ -2,29 +2,38 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsActivity;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 use Illuminate\Support\Facades\Storage;
 
 #[Fillable([
     'user_id',
     'website_id',
     'customer_id',
-    'post_id',
+    'model',
+    'model_id',
     'count',
     'path',
     'size',
 ])]
 class Media extends Model
 {
+    use RecordsActivity;
+
+    public const CONTENT = 'Content';
+
+    public const CATEGORY = 'Category';
+
     /**
      * @return array<string, string>
      */
     protected function casts(): array
     {
         return [
-            'post_id' => 'integer',
+            'model_id' => 'integer',
             'count' => 'integer',
             'size' => 'integer',
         ];
@@ -59,6 +68,14 @@ class Media extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    /**
+     * Content or Category that owns this file. Empty for a website logo or banner.
+     */
+    public function owner(): MorphTo
+    {
+        return $this->morphTo(__FUNCTION__, 'model', 'model_id');
     }
 
     public function publicUrl(): ?string

@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\ListFilterRequest;
 use App\Http\Resources\KeywordResource;
+use App\Models\Category;
 use App\Models\Content;
 use App\Models\ContentType;
 use App\Models\Keyword;
@@ -119,14 +120,49 @@ class KeywordController extends Controller
 
     public function attach(Request $request, Content $content): JsonResponse
     {
+        $actor = $this->actor($request);
+        $content = $this->taggableContent($actor, $content);
+
+        return $this->attachKeyword($request, $actor, Keyword::CONTENT, $content->id, (int) $content->website->company->customer_id);
+    }
+
+    public function detach(Request $request, Content $content, Keyword $keyword): JsonResponse
+    {
+        $actor = $this->actor($request);
+        $content = $this->taggableContent($actor, $content);
+        $customerId = (int) $content->website->company->customer_id;
+        abort_unless((int) $keyword->customer_id === $customerId, 404);
+        $keyword->detachFrom(Keyword::CONTENT, $content->id);
+
+        return response()->json(null, 204);
+    }
+
+    public function attachCategory(Request $request, Category $category): JsonResponse
+    {
+        $actor = $this->actor($request);
+        abort_unless($actor->visibleCategories()->whereKey($category->id)->exists(), 404);
+        $category->loadMissing('categoryType');
+
+        return $this->attachKeyword($request, $actor, Keyword::CATEGORY, $category->id, (int) $category->categoryType?->customer_id);
+    }
+
+    public function detachCategory(Request $request, Category $category, Keyword $keyword): JsonResponse
+    {
+        $actor = $this->actor($request);
+        abort_unless($actor->visibleCategories()->whereKey($category->id)->exists(), 404);
+        $category->loadMissing('categoryType');
+        abort_unless((int) $keyword->customer_id === (int) $category->categoryType?->customer_id, 404);
+        $keyword->detachFrom(Keyword::CATEGORY, $category->id);
+
+        return response()->json(null, 204);
+    }
+
+    private function attachKeyword(Request $request, User $actor, string $model, int $modelId, int $customerId): JsonResponse
+    {
         $validated = $request->validate([
             'keyword_id' => ['nullable', 'integer', 'required_without:name'],
             'name' => ['nullable', 'string', 'max:255', 'required_without:keyword_id'],
         ]);
-
-        $actor = $this->actor($request);
-        $content = $this->taggableContent($actor, $content);
-        $customerId = (int) $content->website->company->customer_id;
 
         if (isset($validated['keyword_id'])) {
             $keyword = Keyword::query()
@@ -149,20 +185,9 @@ class KeywordController extends Controller
             $keyword = Keyword::findOrCreateFor($actor, $customerId, (string) $validated['name'])['keyword'];
         }
 
-        $keyword->attachContent($content);
+        $keyword->attachTo($model, $modelId);
 
         return (new KeywordResource($keyword))->response()->setStatusCode(201);
-    }
-
-    public function detach(Request $request, Content $content, Keyword $keyword): JsonResponse
-    {
-        $actor = $this->actor($request);
-        $content = $this->taggableContent($actor, $content);
-        $customerId = (int) $content->website->company->customer_id;
-        abort_unless((int) $keyword->customer_id === $customerId, 404);
-        $keyword->detachContent($content);
-
-        return response()->json(null, 204);
     }
 
     private function actor(Request $request): User

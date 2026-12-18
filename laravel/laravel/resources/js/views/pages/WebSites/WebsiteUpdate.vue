@@ -24,6 +24,7 @@ const statuses = ['online', 'under_construction', 'maintenance_phase', 'suspende
 
 const record = ref(null);
 const companyUsers = ref([]);
+const companyAdmins = ref([]);
 const loading = ref(true);
 const missing = ref(false);
 const error = ref('');
@@ -173,12 +174,18 @@ async function load() {
 async function loadCompanyUsers() {
     if (!staff.value || !record.value?.company?.id) {
         companyUsers.value = [];
+        companyAdmins.value = [];
 
         return;
     }
 
-    const payload = await apiGet(`/api/companies/${record.value.company.id}/users`, { role: 'admin', per_page: 100 });
-    companyUsers.value = payload.data;
+    const companyId = record.value.company.id;
+    const [users, admins] = await Promise.all([
+        apiGet(`/api/companies/${companyId}/users`, { role: 'user', per_page: 100 }),
+        apiGet(`/api/companies/${companyId}/users`, { role: 'admin', per_page: 100 })
+    ]);
+    companyUsers.value = users.data;
+    companyAdmins.value = admins.data;
     const ids = new Set(companyUsers.value.map((account) => account.id));
     form.value.allowed_users = form.value.allowed_users.filter((id) => ids.has(id));
 }
@@ -301,7 +308,7 @@ onMounted(load);
                 </TabList>
                 <TabPanels>
                     <TabPanel value="info">
-                        <div class="flex flex-col gap-4 max-w-xl">
+                        <div class="flex flex-col gap-4 max-w-3xl">
                             <div class="flex flex-col gap-2">
                                 <label>{{ t('fields.company') }}</label>
                                 <InputText :modelValue="record.company?.name ?? ''" disabled />
@@ -332,9 +339,16 @@ onMounted(load);
                                 <small class="text-muted-color">{{ t('websites.languagesHint') }}</small>
                                 <small v-if="fieldErrors.languages" class="text-red-500">{{ fieldErrors.languages[0] }}</small>
                             </div>
+                            <div v-if="staff && companyAdmins.length" class="flex flex-col gap-2">
+                                <span class="font-medium">{{ t('websites.companyAdmins') }}</span>
+                                <div class="flex flex-wrap gap-2">
+                                    <Tag v-for="account in companyAdmins" :key="account.id" :value="account.name" />
+                                </div>
+                                <small class="text-muted-color">{{ t('websites.companyAdminsHint') }}</small>
+                            </div>
                             <div v-if="staff" class="flex flex-col gap-2">
                                 <label for="website-users">{{ t('websites.allowedUsers') }}</label>
-                                <MultiSelect id="website-users" v-model="form.allowed_users" :options="companyUsers" optionLabel="name" optionValue="id" filter display="chip" :placeholder="t('websites.allowedUsers')" />
+                                <MultiSelect id="website-users" v-model="form.allowed_users" :options="companyUsers" optionLabel="name" optionValue="id" filter display="chip" class="w-full" :placeholder="t('websites.allowedUsers')" />
                                 <small class="text-muted-color">{{ t('websites.allowedUsersHint') }}</small>
                                 <small v-if="fieldErrors.allowed_users" class="text-red-500">{{ fieldErrors.allowed_users[0] }}</small>
                             </div>

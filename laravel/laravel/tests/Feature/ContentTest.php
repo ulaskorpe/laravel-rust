@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\Role;
 use App\Models\Content;
 use App\Models\ContentItem;
 use App\Models\ContentType;
@@ -260,6 +261,70 @@ class ContentTest extends TestCase
             'title' => 'İletişim',
             'lang' => 'tr',
         ]);
+
+        $about = $records->first();
+
+        $this->actingAs($this->superAdmin)
+            ->getJson('/api/contents/'.$about->id)
+            ->assertOk()
+            ->assertJsonPath('data.title', 'Hakkımızda')
+            ->assertJsonPath('form.single', true);
+
+        $this->actingAs($this->admin)
+            ->getJson('/api/contents/'.$about->id)
+            ->assertOk();
+
+        $otherAdmin = $this->userWithRole(Role::Admin, $this->otherCompany, [
+            'name' => 'Other Admin',
+            'email' => 'other-admin@contoso.test',
+        ]);
+
+        $this->actingAs($otherAdmin)
+            ->getJson('/api/contents/'.$about->id)
+            ->assertNotFound();
+
+        $this->actingAs($this->member)
+            ->getJson('/api/contents/'.$about->id)
+            ->assertNotFound();
+
+        $this->actingAs($this->member)
+            ->getJson('/api/contents/navigation')
+            ->assertOk()
+            ->assertJsonPath('data.websites', []);
+
+        $this->actingAs($this->member)
+            ->getJson('/api/content-types')
+            ->assertForbidden();
+
+        $website->update(['allowed_users' => [$this->member->id]]);
+        ContentType::query()->whereKey($created['id'])->update(['show_in_menu' => true]);
+
+        $this->actingAs($this->member)
+            ->getJson('/api/contents/'.$about->id)
+            ->assertOk()
+            ->assertJsonPath('data.title', 'Hakkımızda');
+
+        $this->actingAs($this->member)
+            ->putJson('/api/contents/'.$about->id, [
+                'title' => 'Hakkımızda güncel',
+                'lang' => 'tr',
+                'count' => 1,
+                'items' => [
+                    ['field_id' => $created['fields'][0]['id'], 'content' => '<p>Metin</p>'],
+                ],
+            ])
+            ->assertOk()
+            ->assertJsonPath('data.title', 'Hakkımızda güncel');
+
+        $this->actingAs($this->member)
+            ->getJson('/api/contents/navigation')
+            ->assertOk()
+            ->assertJsonPath('data.websites.0.id', $website->id);
+
+        $this->actingAs($this->siblingMember)
+            ->getJson('/api/contents/navigation')
+            ->assertOk()
+            ->assertJsonPath('data.websites', []);
     }
 
     public function test_creating_a_content_saves_fields_order_and_images(): void
@@ -341,7 +406,7 @@ class ContentTest extends TestCase
         $this->assertSame('ankara', $createdContent->keywords);
         $this->assertSame('https://example.test/yazi', $createdContent->link);
 
-        $stored = Media::query()->where('post_id', $createdContent->id)->orderBy('count')->get();
+        $stored = $createdContent->images()->get();
         $this->assertCount(2, $stored);
         $this->assertSame(1, $stored[0]->count);
         $this->assertStringStartsWith('customers/', $stored[0]->path);
@@ -541,7 +606,8 @@ class ContentTest extends TestCase
         $first = Media::query()->create([
             'user_id' => $this->superAdmin->id,
             'website_id' => $website->id,
-            'post_id' => $content->id,
+            'model' => Media::CONTENT,
+            'model_id' => $content->id,
             'count' => 1,
             'path' => 'customers/one.jpg',
             'size' => 10,
@@ -549,7 +615,8 @@ class ContentTest extends TestCase
         $second = Media::query()->create([
             'user_id' => $this->superAdmin->id,
             'website_id' => $website->id,
-            'post_id' => $content->id,
+            'model' => Media::CONTENT,
+            'model_id' => $content->id,
             'count' => 2,
             'path' => 'customers/two.jpg',
             'size' => 10,
@@ -574,7 +641,7 @@ class ContentTest extends TestCase
             ], ['Accept' => 'application/json'])
             ->assertOk();
 
-        $ordered = Media::query()->where('post_id', $content->id)->orderBy('count')->get();
+        $ordered = $content->images()->get();
 
         $this->assertSame([$second->id, $ordered[1]->id, $first->id], $ordered->modelKeys());
         $this->assertSame([1, 2, 3], $ordered->pluck('count')->all());
@@ -649,7 +716,7 @@ class ContentTest extends TestCase
             ], ['Accept' => 'application/json'])
             ->assertCreated();
 
-        return Media::query()->where('post_id', Content::query()->where('title', $title)->value('id'))->firstOrFail();
+        return Content::query()->where('title', $title)->firstOrFail()->images()->firstOrFail();
     }
 
     private function thumbPath(Media $media, string $name): string

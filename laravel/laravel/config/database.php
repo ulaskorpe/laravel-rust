@@ -44,6 +44,53 @@ return [
             'transaction_mode' => 'DEFERRED',
         ],
 
+        // Visit rows grow without bound and never join the rest of the schema.
+        'counters' => [
+            'driver' => 'sqlite',
+            'database' => env('DB_COUNTERS_DATABASE', database_path('counters.sqlite')),
+            'prefix' => '',
+            'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
+            'busy_timeout' => 5000,
+            'journal_mode' => 'WAL',
+            'synchronous' => 'NORMAL',
+            'transaction_mode' => 'DEFERRED',
+        ],
+
+        // Countries, cities, towns, districts and neighborhoods. Static lookup data.
+        'locations' => [
+            'driver' => 'sqlite',
+            'database' => env('DB_LOCATIONS_DATABASE', database_path('location.sqlite')),
+            'prefix' => '',
+            'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
+            'busy_timeout' => 5000,
+            'journal_mode' => 'WAL',
+            'synchronous' => 'NORMAL',
+            'transaction_mode' => 'DEFERRED',
+        ],
+
+        'calendar' => [
+            'driver' => 'sqlite',
+            'database' => env('DB_CALENDAR_DATABASE', database_path('calendar.sqlite')),
+            'prefix' => '',
+            'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
+            'busy_timeout' => 5000,
+            'journal_mode' => 'WAL',
+            'synchronous' => 'NORMAL',
+            'transaction_mode' => 'DEFERRED',
+        ],
+
+        // Activity rows grow without bound. The Spatie model writes here, not to mysql.
+        'activity' => [
+            'driver' => 'sqlite',
+            'database' => env('DB_ACTIVITY_DATABASE', database_path('activity.sqlite')),
+            'prefix' => '',
+            'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
+            'busy_timeout' => 5000,
+            'journal_mode' => 'WAL',
+            'synchronous' => 'NORMAL',
+            'transaction_mode' => 'DEFERRED',
+        ],
+
         'mysql' => [
             'driver' => 'mysql',
             'url' => env('DB_URL'),

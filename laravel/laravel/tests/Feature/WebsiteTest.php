@@ -33,9 +33,9 @@ class WebsiteTest extends TestCase
             ->assertOk()
             ->assertJsonCount(2, 'data');
 
-        $westAdmin = $this->userWithRole(RoleEnum::Admin, $this->siblingCompany, [
-            'name' => 'West Admin',
-            'email' => 'west-admin@northwind.test',
+        $westUser = $this->userWithRole(RoleEnum::User, $this->siblingCompany, [
+            'name' => 'West User',
+            'email' => 'west-user@northwind.test',
         ]);
 
         $created = $this->actingAs($this->superAdmin)
@@ -43,17 +43,17 @@ class WebsiteTest extends TestCase
                 'company_id' => $this->siblingCompany->id,
                 'domain' => 'West.Example',
                 'languages' => ['TR'],
-                'allowed_users' => [$westAdmin->id],
+                'allowed_users' => [$westUser->id],
             ])
             ->assertCreated()
             ->json('data');
 
         $this->assertSame('west.example', $created['domain']);
-        $this->assertSame([$westAdmin->id], $created['allowed_users']);
+        $this->assertSame([$westUser->id], $created['allowed_users']);
         $this->assertSame('online', $created['status']);
 
         $this->actingAs($this->superAdmin)
-            ->putJson('/api/websites/'.$own->id, array_merge($this->payload('renamed.example', [$this->admin->id]), [
+            ->putJson('/api/websites/'.$own->id, array_merge($this->payload('renamed.example', [$this->member->id]), [
                 'site_settings' => ['allow_comments' => false],
             ]))
             ->assertOk()
@@ -62,7 +62,7 @@ class WebsiteTest extends TestCase
             ->assertJsonPath('data.contact_information.email', 'ada@northwind.test')
             ->assertJsonPath('data.contact_information.latitude', 41.01)
             ->assertJsonPath('data.contact_information.longitude', 29.01)
-            ->assertJsonPath('data.allowed_users.0', $this->admin->id)
+            ->assertJsonPath('data.allowed_users.0', $this->member->id)
             ->assertJsonPath('data.status', 'under_construction')
             ->assertJsonPath('data.suspended_data.text.TR', 'Yakında')
             ->assertJsonPath('data.site_settings.allow_comments', false);
@@ -104,6 +104,15 @@ class WebsiteTest extends TestCase
         $this->actingAs($this->admin)
             ->putJson('/api/websites/'.$own->id, $this->payload('east.example', [$this->foreignMember->id]))
             ->assertJsonValidationErrors('allowed_users');
+
+        $this->actingAs($this->admin)
+            ->putJson('/api/websites/'.$own->id, $this->payload('east.example', [$this->admin->id]))
+            ->assertJsonValidationErrors('allowed_users');
+
+        $this->actingAs($this->admin)
+            ->putJson('/api/websites/'.$own->id, $this->payload('east.example', [$this->member->id]))
+            ->assertOk()
+            ->assertJsonPath('data.allowed_users.0', $this->member->id);
     }
 
     public function test_user_only_sees_assigned_websites_and_cannot_create_one(): void

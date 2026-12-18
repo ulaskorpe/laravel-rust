@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsActivity;
 use Database\Factories\KeywordFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -26,8 +27,10 @@ class Keyword extends Model
 {
     public const CONTENT = 'Content';
 
+    public const CATEGORY = 'Category';
+
     /** @use HasFactory<KeywordFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory, RecordsActivity, SoftDeletes;
 
     protected static function booted(): void
     {
@@ -166,10 +169,20 @@ class Keyword extends Model
 
     public function attachContent(Content $content): void
     {
+        $this->attachTo(self::CONTENT, $content->id);
+    }
+
+    public function detachContent(Content $content): void
+    {
+        $this->detachFrom(self::CONTENT, $content->id);
+    }
+
+    public function attachTo(string $model, int $modelId): void
+    {
         $already = DB::table('keywordables')
             ->where('keyword_id', $this->id)
-            ->where('model', self::CONTENT)
-            ->where('model_id', $content->id)
+            ->where('model', $model)
+            ->where('model_id', $modelId)
             ->exists();
 
         if ($already) {
@@ -178,15 +191,19 @@ class Keyword extends Model
             ]);
         }
 
-        $content->keywords()->attach($this->id, ['model' => self::CONTENT]);
+        DB::table('keywordables')->insert([
+            'keyword_id' => $this->id,
+            'model' => $model,
+            'model_id' => $modelId,
+        ]);
     }
 
-    public function detachContent(Content $content): void
+    public function detachFrom(string $model, int $modelId): void
     {
         $deleted = DB::table('keywordables')
             ->where('keyword_id', $this->id)
-            ->where('model', self::CONTENT)
-            ->where('model_id', $content->id)
+            ->where('model', $model)
+            ->where('model_id', $modelId)
             ->delete();
 
         abort_unless($deleted > 0, 404);

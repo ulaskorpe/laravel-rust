@@ -32,6 +32,10 @@ class PermissionTest extends TestCase
         $this->assertFalse($this->member->hasPermissionTo(PermissionEnum::UsersSuspend->value));
         $this->assertFalse($this->member->hasPermissionTo(PermissionEnum::ContentTypesView->value));
         $this->assertFalse($this->member->hasPermissionTo(PermissionEnum::ContentTypesManage->value));
+        $this->assertFalse($this->member->hasPermissionTo(PermissionEnum::CategoryTypesView->value));
+        $this->assertFalse($this->member->hasPermissionTo(PermissionEnum::CategoryTypesManage->value));
+        $this->assertTrue($this->member->hasPermissionTo(PermissionEnum::CategoriesView->value));
+        $this->assertTrue($this->member->hasPermissionTo(PermissionEnum::CategoriesManage->value));
     }
 
     public function test_admins_hold_manage_and_suspend_permissions_except_customer_management(): void

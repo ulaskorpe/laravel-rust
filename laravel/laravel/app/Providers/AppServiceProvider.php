@@ -3,8 +3,11 @@
 namespace App\Providers;
 
 use App\Enums\Role;
+use App\Models\Category;
+use App\Models\Content;
 use App\Models\User;
 use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
@@ -16,7 +19,25 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // Keep PHPUnit off the sqlite files that hold the copied counters and locations.
+        if ($this->app->environment('testing')) {
+            config([
+                'database.connections.counters.database' => ':memory:',
+                'database.connections.locations.database' => ':memory:',
+                'database.connections.calendar.database' => ':memory:',
+                'database.connections.activity.database' => ':memory:',
+            ]);
+        }
+
+        foreach (['counters', 'locations', 'calendar', 'activity'] as $name) {
+            $path = config("database.connections.{$name}.database");
+
+            if (! is_string($path) || $path === ':memory:' || str_contains($path, 'mode=memory') || is_file($path)) {
+                continue;
+            }
+
+            touch($path);
+        }
     }
 
     /**
@@ -24,6 +45,11 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Relation::morphMap([
+            'Content' => Content::class,
+            'Category' => Category::class,
+        ]);
+
         // "Remember me" keeps a recaller cookie for 30 days after the session ends.
         Auth::guard('web')->setRememberDuration(60 * 24 * 30);
 

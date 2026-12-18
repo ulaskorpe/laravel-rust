@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\WebsiteStatus;
+use App\Models\Concerns\RecordsActivity;
 use Database\Factories\WebSiteFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -30,7 +31,7 @@ use Illuminate\Support\Facades\Storage;
 class WebSite extends Model
 {
     /** @use HasFactory<WebSiteFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory, RecordsActivity, SoftDeletes;
 
     protected static function booted(): void
     {
@@ -165,6 +166,26 @@ class WebSite extends Model
         }
 
         return $sizes;
+    }
+
+    /**
+     * Lowercase language codes selected on the website.
+     *
+     * @return list<string>
+     */
+    public function languageCodes(): array
+    {
+        $codes = [];
+
+        foreach ($this->languages ?? [] as $language) {
+            $code = strtolower((string) $language);
+
+            if (in_array($code, ['tr', 'en'], true) && ! in_array($code, $codes, true)) {
+                $codes[] = $code;
+            }
+        }
+
+        return $codes === [] ? ['tr', 'en'] : $codes;
     }
 
     public function siteLogoUrl(): ?string

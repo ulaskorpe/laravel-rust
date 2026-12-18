@@ -134,12 +134,12 @@ watch(
             </Column>
             <Column field="count" :header="t('contents.order')" />
             <Column field="view_count" :header="t('contents.views')" />
-            <Column v-if="contentType && !contentType.single" :header="t('fields.actions')" style="width: 8rem">
+            <Column :header="t('fields.actions')" style="width: 8rem">
                 <template #body="{ data }">
                     <router-link :to="{ name: 'contents.edit', params: { contentTypeId: route.params.contentTypeId, id: data.id } }">
                         <Button icon="pi pi-pencil" text rounded as="span" :aria-label="t('actions.edit')" />
                     </router-link>
-                    <Button icon="pi pi-trash" text rounded severity="danger" :aria-label="t('actions.delete')" @click="confirmDelete(data)" />
+                    <Button v-if="contentType && !contentType.single" icon="pi pi-trash" text rounded severity="danger" :aria-label="t('actions.delete')" @click="confirmDelete(data)" />
                 </template>
             </Column>
             <template #empty>{{ t('contents.empty') }}</template>

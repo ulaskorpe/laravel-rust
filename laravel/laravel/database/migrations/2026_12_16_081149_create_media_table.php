@@ -16,8 +16,11 @@ return new class extends Migration
             $table->foreignId('user_id')->constrained()->cascadeOnDelete();
             $table->foreignId('website_id')->nullable()->constrained('web_sites')->nullOnDelete();
             $table->foreignId('customer_id')->nullable()->constrained()->nullOnDelete();
-            // Posts arrive later. Keep the column, without a foreign key.
-            $table->unsignedBigInteger('post_id')->nullable()->index();
+            // Same shape as keywordables: model is Content or Category, model_id is that row.
+            // Website files leave both empty. One column cannot foreign-key two tables.
+            $table->string('model', 64)->nullable();
+            $table->unsignedBigInteger('model_id')->nullable();
+            $table->index(['model', 'model_id']);
             $table->unsignedBigInteger('count')->default(0);
             $table->string('path');
             $table->unsignedBigInteger('size')->nullable();

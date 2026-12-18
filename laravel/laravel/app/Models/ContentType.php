@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\RecordsActivity;
 use App\Observers\ContentTypeObserver;
 use Database\Factories\ContentTypeFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -46,7 +47,7 @@ use Illuminate\Support\Str;
 class ContentType extends Model
 {
     /** @use HasFactory<ContentTypeFactory> */
-    use HasFactory, SoftDeletes;
+    use HasFactory, RecordsActivity, SoftDeletes;
 
     /**
      * Inputs a content node can use. A prologue is a node of type text whose

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Enums\Role as RoleEnum;
 use App\Models\Company;
+use App\Models\LoginLog;
 use App\Models\User;
 use App\Services\LoginCaptcha;
 use Database\Seeders\RoleSeeder;
@@ -47,6 +48,11 @@ class AuthenticationTest extends TestCase
             ->assertJsonPath('user.roles.0', RoleEnum::SuperAdmin->value);
 
         $this->assertAuthenticatedAs($superAdmin);
+        $this->assertDatabaseHas('login_logs', [
+            'user_id' => $superAdmin->id,
+            'email' => 'ulaskorpe@admin.com',
+            'event' => LoginLog::LOGIN,
+        ], 'activity');
         $this->get('/')->assertOk();
         $this->get('/uikit/table')->assertOk();
 
@@ -85,6 +91,11 @@ class AuthenticationTest extends TestCase
             ->assertJsonValidationErrors('email');
 
         $this->assertGuest();
+        $this->assertDatabaseHas('login_logs', [
+            'user_id' => null,
+            'email' => 'ulaskorpe@admin.com',
+            'event' => LoginLog::FAILED,
+        ], 'activity');
     }
 
     public function test_a_suspended_account_cannot_sign_in(): void
@@ -104,6 +115,10 @@ class AuthenticationTest extends TestCase
             ->assertJsonValidationErrors('email');
 
         $this->assertGuest();
+        $this->assertDatabaseHas('login_logs', [
+            'user_id' => $user->id,
+            'event' => LoginLog::SUSPENDED,
+        ], 'activity');
 
         $company->unsuspend();
         $user->suspend();
@@ -151,6 +166,10 @@ class AuthenticationTest extends TestCase
             ->assertOk();
 
         $this->assertGuest();
+        $this->assertDatabaseHas('login_logs', [
+            'user_id' => $admin->id,
+            'event' => LoginLog::LOGOUT,
+        ], 'activity');
         $this->get('/')->assertRedirect(route('login'));
     }
 

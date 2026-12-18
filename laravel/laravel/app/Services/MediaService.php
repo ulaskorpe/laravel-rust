@@ -41,7 +41,7 @@ class MediaService
         return [WebSite::DEFAULT_THUMB];
     }
 
-    public function store(User $user, WebSite $website, UploadedFile $file, string $name = 'file', ?int $postId = null, int $count = 0, ?array $thumbnailSizes = null): Media
+    public function store(User $user, WebSite $website, UploadedFile $file, string $name = 'file', ?string $model = null, ?int $modelId = null, int $count = 0, ?array $thumbnailSizes = null): Media
     {
         $website->loadMissing('company.customer');
 
@@ -62,7 +62,8 @@ class MediaService
             'user_id' => $user->id,
             'website_id' => $website->id,
             'customer_id' => $website->company?->customer_id,
-            'post_id' => $postId,
+            'model' => $model,
+            'model_id' => $modelId,
             'count' => $count,
             'path' => $stored,
             'size' => $file->getSize(),

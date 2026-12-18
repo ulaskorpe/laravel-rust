@@ -25,6 +25,7 @@ class ListFilterRequest extends FormRequest
             'customer_id' => ['nullable', 'integer'],
             'company_id' => ['nullable', 'integer'],
             'website_id' => ['nullable', 'integer'],
+            'parent_id' => ['nullable', 'integer', 'min:0'],
             'role' => ['nullable', Rule::in([Role::Admin->value, Role::User->value])],
             'channel' => ['nullable', Rule::enum(Channel::class)],
             'status' => ['nullable', Rule::enum(ConversationStatus::class)],

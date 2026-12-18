@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use App\Models\LoginLog;
 use App\Models\User;
 use App\Services\DashboardMetrics;
 use App\Services\LoginCaptcha;
@@ -39,6 +40,8 @@ class AuthenticatedSessionController extends Controller
             'email' => $credentials['email'],
             'password' => $credentials['password'],
         ], $remember)) {
+            LoginLog::record(LoginLog::FAILED, $request, email: $credentials['email']);
+
             throw ValidationException::withMessages([
                 'email' => __('auth.failed'),
             ]);
@@ -48,6 +51,7 @@ class AuthenticatedSessionController extends Controller
         $account = $request->user();
 
         if ($account->isSuspended()) {
+            LoginLog::record(LoginLog::SUSPENDED, $request, $account);
             Auth::guard('web')->logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
@@ -64,6 +68,7 @@ class AuthenticatedSessionController extends Controller
         }
 
         $metrics->refresh($account);
+        LoginLog::record(LoginLog::LOGIN, $request, $account);
 
         return response()->json([
             'user' => $this->userPayload($account),
@@ -87,6 +92,7 @@ class AuthenticatedSessionController extends Controller
     {
         if ($request->user() !== null) {
             $metrics->forget($request->user());
+            LoginLog::record(LoginLog::LOGOUT, $request, $request->user());
         }
 
         Auth::guard('web')->logout();

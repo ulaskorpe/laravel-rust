@@ -2,12 +2,14 @@
 
 namespace App\Console\Commands;
 
+use App\Models\Counter;
 use App\Models\User;
 use App\Models\WebSite;
 use App\Services\DashboardMetrics;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Database\Connection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -39,11 +41,12 @@ class fixCounter extends Command
             }
         }
 
-        $total = DB::table('counters')->count();
+        $counters = $this->counters();
+        $total = $counters->table('counters')->count();
         $bar = $this->output->createProgressBar($total);
         $bar->start();
 
-        DB::table('counters')->orderBy('id')->chunkById(1000, function (Collection $rows) use ($bar): void {
+        $counters->table('counters')->orderBy('id')->chunkById(1000, function (Collection $rows) use ($bar): void {
             $this->assign($rows->pluck('id'));
             $bar->advance($rows->count());
         });
@@ -53,7 +56,7 @@ class fixCounter extends Command
 
         User::query()->orderBy('id')->each(fn (User $user) => $metrics->forget($user));
 
-        $counts = DB::table('counters')
+        $counts = $this->counters()->table('counters')
             ->selectRaw('website_id, company_id, COUNT(*) as total')
             ->groupBy('website_id', 'company_id')
             ->orderBy('website_id')
@@ -92,6 +95,11 @@ class fixCounter extends Command
 
         $list = implode(',', $keys);
 
-        DB::update("UPDATE counters SET website_id = CASE id{$websiteCase} END, company_id = CASE id{$companyCase} END WHERE id IN ({$list})");
+        $this->counters()->update("UPDATE counters SET website_id = CASE id{$websiteCase} END, company_id = CASE id{$companyCase} END WHERE id IN ({$list})");
+    }
+
+    private function counters(): Connection
+    {
+        return DB::connection((new Counter)->getConnectionName());
     }
 }

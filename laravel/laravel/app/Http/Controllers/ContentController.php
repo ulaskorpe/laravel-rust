@@ -219,7 +219,7 @@ class ContentController extends Controller
 
         DB::transaction(function () use ($content, $type) {
             $lang = $type->has_lang ? $content->lang : null;
-            Media::query()->where('post_id', $content->id)->get()->each(fn (Media $row) => $row->delete());
+            $content->images()->get()->each(fn (Media $row) => $row->delete());
             $content->delete();
             $this->resequence($type->id, $lang);
         });
@@ -340,7 +340,7 @@ class ContentController extends Controller
             $this->place($content, $position);
 
             foreach ($request->file('images', []) as $index => $file) {
-                $media->store($actor, $type->website, $file, 'image', $content->id, $index + 1, $thumbnailSizes);
+                $media->store($actor, $type->website, $file, 'image', Media::CONTENT, $content->id, $index + 1, $thumbnailSizes);
             }
 
             if ($type->has_keywords) {
@@ -397,10 +397,7 @@ class ContentController extends Controller
 
     private function editableType(User $actor, Content $content): ContentType
     {
-        $type = $this->visibleType($actor, (int) $content->content_type_id);
-        abort_if($type->single, 404);
-
-        return $type;
+        return $this->visibleType($actor, (int) $content->content_type_id);
     }
 
     /**
@@ -443,7 +440,7 @@ class ContentController extends Controller
      */
     private function contentPayload(Content $content): array
     {
-        $images = Media::query()->where('post_id', $content->id)->orderBy('count')->orderBy('id')->get();
+        $images = $content->images()->get();
 
         return [
             'id' => $content->id,
@@ -477,8 +474,7 @@ class ContentController extends Controller
      */
     private function syncImages(Request $request, User $actor, ContentType $type, Content $content, MediaService $media): void
     {
-        Media::query()
-            ->where('post_id', $content->id)
+        $content->images()
             ->whereIn('id', $request->input('remove_images', []))
             ->get()
             ->each(fn (Media $row) => $row->delete());
@@ -488,17 +484,17 @@ class ContentController extends Controller
         $thumbnailSizes = $media->contentThumbnailSizes($type->resize_array, $type->website);
 
         if ($slots === []) {
-            $next = (int) Media::query()->where('post_id', $content->id)->max('count');
+            $next = (int) $content->images()->max('count');
 
             foreach ($files as $file) {
                 $next++;
-                $media->store($actor, $type->website, $file, 'image', $content->id, $next, $thumbnailSizes);
+                $media->store($actor, $type->website, $file, 'image', Media::CONTENT, $content->id, $next, $thumbnailSizes);
             }
 
             return;
         }
 
-        $remaining = Media::query()->where('post_id', $content->id)->get()->keyBy('id');
+        $remaining = $content->images()->get()->keyBy('id');
         $seenIds = [];
         $seenFiles = [];
 
@@ -535,7 +531,7 @@ class ContentController extends Controller
                 }
 
                 $seenFiles[$fileIndex] = true;
-                $media->store($actor, $type->website, $file, 'image', $content->id, $position, $thumbnailSizes);
+                $media->store($actor, $type->website, $file, 'image', Media::CONTENT, $content->id, $position, $thumbnailSizes);
 
                 continue;
             }

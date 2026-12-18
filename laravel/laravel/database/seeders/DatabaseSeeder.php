@@ -16,6 +16,9 @@ class DatabaseSeeder extends Seeder
             UserSeeder::class,
             CustomerSeeder::class,
             IntegrationSeeder::class,
+            CounterSeeder::class,
+            LocationSeeder::class,
+            CalendarSeeder::class,
         ]);
     }
 }

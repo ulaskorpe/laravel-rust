@@ -4,6 +4,7 @@ namespace App\Models;
 
 // use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\Enums\Role;
+use App\Models\Concerns\RecordsActivity;
 use App\Models\Concerns\Suspendable;
 use App\Notifications\ResetPasswordNotification;
 use App\Observers\UserObserver;
@@ -28,7 +29,7 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable, SoftDeletes, Suspendable;
+    use HasFactory, HasRoles, Notifiable, RecordsActivity, SoftDeletes, Suspendable;
 
     /**
      * Get the attributes that should be cast.
@@ -246,6 +247,54 @@ class User extends Authenticatable
         }
 
         return $query->where('user_id', $this->id);
+    }
+
+    /**
+     * Types a category may be filed under. A user reaches the types of websites
+     * assigned to them. Staff reach every type of their customer.
+     *
+     * @return Builder<CategoryType>
+     */
+    public function assignableCategoryTypes(): Builder
+    {
+        $query = CategoryType::query();
+
+        if ($this->isSuperAdmin()) {
+            return $query;
+        }
+
+        if ($this->hasRole(Role::Admin)) {
+            return $query->where('customer_id', $this->tenantCustomerId());
+        }
+
+        return $query->whereIn('website_id', $this->visibleWebsites()->select('id'));
+    }
+
+    /**
+     * Category types are a staff record. A user does not open the type list.
+     *
+     * @return Builder<CategoryType>
+     */
+    public function visibleCategoryTypes(): Builder
+    {
+        if (! $this->isStaff()) {
+            return CategoryType::query()->whereRaw('0 = 1');
+        }
+
+        return $this->assignableCategoryTypes();
+    }
+
+    /**
+     * Categories follow the type that owns them.
+     *
+     * @return Builder<Category>
+     */
+    public function visibleCategories(): Builder
+    {
+        return Category::query()->whereIn(
+            'category_type_id',
+            $this->assignableCategoryTypes()->select('category_types.id'),
+        );
     }
 
     /**

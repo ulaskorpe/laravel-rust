@@ -1,18 +1,24 @@
 <?php
 
+use App\Http\Controllers\ActivityLogController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\CaptchaController;
 use App\Http\Controllers\Auth\PasswordResetController;
+use App\Http\Controllers\CategoryController;
+use App\Http\Controllers\CategoryTypeController;
 use App\Http\Controllers\CompanyController;
 use App\Http\Controllers\ContentController;
 use App\Http\Controllers\ContentTypeController;
 use App\Http\Controllers\ConversationController;
+use App\Http\Controllers\CounterController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\KeywordController;
+use App\Http\Controllers\LoginLogController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\SettingsController;
+use App\Http\Controllers\SystemRecordController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\WebsiteController;
 use Illuminate\Support\Facades\Route;
@@ -65,6 +71,30 @@ Route::middleware('auth')->group(function () {
     Route::post('/api/keywords/{keyword}/approve', [KeywordController::class, 'approve'])->name('keywords.approve');
     Route::get('/api/conversations', [ConversationController::class, 'index'])->name('conversations.index');
     Route::get('/api/conversations/{conversation}/messages', [ConversationController::class, 'messages'])->name('conversations.messages');
+});
+
+Route::middleware(['auth', 'role:super-admin'])->group(function () {
+    Route::get('/api/system/activity/options', [ActivityLogController::class, 'options'])->name('activity.options');
+    Route::get('/api/system/activity/users', [ActivityLogController::class, 'users'])->name('activity.users');
+    Route::get('/api/system/activity', [ActivityLogController::class, 'index'])->name('activity.index');
+    Route::post('/api/system/activity', [ActivityLogController::class, 'store'])->name('activity.store');
+    Route::get('/api/system/activity/{activity}', [ActivityLogController::class, 'show'])->whereNumber('activity')->name('activity.show');
+    Route::put('/api/system/activity/{activity}', [ActivityLogController::class, 'update'])->whereNumber('activity')->name('activity.update');
+    Route::delete('/api/system/activity/{activity}', [ActivityLogController::class, 'destroy'])->whereNumber('activity')->name('activity.destroy');
+    Route::get('/api/system/login-logs/options', [LoginLogController::class, 'options'])->name('login-logs.options');
+    Route::get('/api/system/login-logs', [LoginLogController::class, 'index'])->name('login-logs.index');
+    Route::get('/api/system/counters/options', [CounterController::class, 'options'])->name('counters.options');
+    Route::get('/api/system/counters', [CounterController::class, 'index'])->name('counters.index');
+    Route::post('/api/system/counters', [CounterController::class, 'store'])->name('counters.store');
+    Route::get('/api/system/counters/{counter}', [CounterController::class, 'show'])->whereNumber('counter')->name('counters.show');
+    Route::put('/api/system/counters/{counter}', [CounterController::class, 'update'])->whereNumber('counter')->name('counters.update');
+    Route::delete('/api/system/counters/{counter}', [CounterController::class, 'destroy'])->whereNumber('counter')->name('counters.destroy');
+    Route::get('/api/system/{resource}/options', [SystemRecordController::class, 'options'])->name('system.options');
+    Route::get('/api/system/{resource}', [SystemRecordController::class, 'index'])->name('system.index');
+    Route::post('/api/system/{resource}', [SystemRecordController::class, 'store'])->name('system.store');
+    Route::get('/api/system/{resource}/{record}', [SystemRecordController::class, 'show'])->whereNumber('record')->name('system.show');
+    Route::put('/api/system/{resource}/{record}', [SystemRecordController::class, 'update'])->whereNumber('record')->name('system.update');
+    Route::delete('/api/system/{resource}/{record}', [SystemRecordController::class, 'destroy'])->whereNumber('record')->name('system.destroy');
 });
 
 Route::middleware(['auth', 'permission:customers.manage'])->group(function () {
@@ -147,6 +177,32 @@ Route::middleware(['auth', 'permission:content-types.view'])->group(function () 
     Route::get('/api/content-types/catalog', [ContentTypeController::class, 'catalog'])->name('content-types.catalog');
     Route::get('/api/content-types/menu-orders', [ContentTypeController::class, 'menuOrders'])->name('content-types.menu-orders');
     Route::get('/api/content-types/{contentType}', [ContentTypeController::class, 'show'])->name('content-types.show');
+});
+
+Route::middleware(['auth', 'permission:category-types.manage'])->group(function () {
+    Route::post('/api/category-types', [CategoryTypeController::class, 'store'])->name('category-types.store');
+    Route::put('/api/category-types/{categoryType}', [CategoryTypeController::class, 'update'])->name('category-types.update');
+    Route::delete('/api/category-types/{categoryType}', [CategoryTypeController::class, 'destroy'])->name('category-types.destroy');
+});
+
+Route::middleware(['auth', 'permission:category-types.view'])->group(function () {
+    Route::get('/api/category-types', [CategoryTypeController::class, 'index'])->name('category-types.index');
+    Route::get('/api/category-types/{categoryType}', [CategoryTypeController::class, 'show'])->name('category-types.show');
+});
+
+Route::middleware(['auth', 'permission:categories.manage'])->group(function () {
+    Route::post('/api/categories', [CategoryController::class, 'store'])->name('categories.store');
+    Route::post('/api/categories/{category}/keywords', [KeywordController::class, 'attachCategory'])->name('categories.keywords.attach');
+    Route::delete('/api/categories/{category}/keywords/{keyword}', [KeywordController::class, 'detachCategory'])->name('categories.keywords.detach');
+    Route::match(['put', 'post'], '/api/categories/{category}', [CategoryController::class, 'update'])->name('categories.update');
+    Route::delete('/api/categories/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+});
+
+Route::middleware(['auth', 'permission:categories.view'])->group(function () {
+    Route::get('/api/categories/types', [CategoryController::class, 'types'])->name('categories.types');
+    Route::get('/api/categories/tree', [CategoryController::class, 'tree'])->name('categories.tree');
+    Route::get('/api/categories', [CategoryController::class, 'index'])->name('categories.index');
+    Route::get('/api/categories/{category}', [CategoryController::class, 'show'])->name('categories.show');
 });
 
 Route::view('/auth/login', 'app')

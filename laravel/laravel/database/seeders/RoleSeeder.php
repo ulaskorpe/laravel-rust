@@ -35,15 +35,20 @@ class RoleSeeder extends Seeder
         );
 
         // A user can open assigned websites and save their data, and cannot create one.
-        // Content types stay with super-admin and admin.
+        // Content types and category types stay with super-admin and admin.
+        // A user can create and update categories on assigned websites, and cannot delete them.
         $userPermissions = $viewOnly
             ->reject(fn (PermissionModel $permission): bool => in_array($permission->name, [
                 PermissionEnum::WebsitesManage->value,
                 PermissionEnum::ContentTypesView->value,
+                PermissionEnum::CategoryTypesView->value,
             ], true))
             ->push(
                 $permissions->first(
                     fn (PermissionModel $permission): bool => $permission->name === PermissionEnum::WebsitesUpdate->value,
+                ),
+                $permissions->first(
+                    fn (PermissionModel $permission): bool => $permission->name === PermissionEnum::CategoriesManage->value,
                 ),
             )
             ->filter();

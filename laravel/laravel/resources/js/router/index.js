@@ -16,6 +16,31 @@ const router = createRouter({
                     component: () => import('@/views/Dashboard.vue')
                 },
                 {
+                    path: '/system/activity',
+                    name: 'system.activity',
+                    meta: { requiresSuperAdmin: true },
+                    component: () => import('@/views/pages/SystemData/ActivityPage.vue')
+                },
+                {
+                    path: '/system/login-logs',
+                    name: 'system.loginLogs',
+                    meta: { requiresSuperAdmin: true },
+                    component: () => import('@/views/pages/SystemData/LoginLogPage.vue')
+                },
+                {
+                    path: '/system/counters',
+                    name: 'system.counters',
+                    meta: { requiresSuperAdmin: true },
+                    component: () => import('@/views/pages/SystemData/CounterPage.vue')
+                },
+                {
+                    path: '/system/:resource(countries|cities|towns|districts|neighborhoods)',
+                    name: 'system.records',
+                    props: true,
+                    meta: { requiresSuperAdmin: true },
+                    component: () => import('@/views/pages/SystemData/RecordPage.vue')
+                },
+                {
                     path: '/customers',
                     name: 'customers.index',
                     component: () => import('@/views/pages/Customers/CustomerList.vue')
@@ -78,6 +103,38 @@ const router = createRouter({
                     path: '/contents/:contentTypeId(\\d+)/:id(\\d+)/edit',
                     name: 'contents.edit',
                     component: () => import('@/views/pages/Contents/ContentForm.vue')
+                },
+                {
+                    path: '/category-types',
+                    name: 'category-types.index',
+                    component: () => import('@/views/pages/Categories/CategoryTypeList.vue')
+                },
+                {
+                    path: '/category-types/create',
+                    name: 'category-types.create',
+                    component: () => import('@/views/pages/Categories/CategoryTypeForm.vue')
+                },
+                {
+                    path: '/category-types/:id(\\d+)/edit',
+                    name: 'category-types.edit',
+                    props: true,
+                    component: () => import('@/views/pages/Categories/CategoryTypeForm.vue')
+                },
+                {
+                    path: '/categories',
+                    name: 'categories.index',
+                    component: () => import('@/views/pages/Categories/CategoryList.vue')
+                },
+                {
+                    path: '/categories/create',
+                    name: 'categories.create',
+                    component: () => import('@/views/pages/Categories/CategoryForm.vue')
+                },
+                {
+                    path: '/categories/:id(\\d+)/edit',
+                    name: 'categories.edit',
+                    props: true,
+                    component: () => import('@/views/pages/Categories/CategoryForm.vue')
                 },
                 {
                     path: '/tags',
@@ -296,7 +353,7 @@ router.beforeEach(async (to) => {
         return { name: 'accessDenied' };
     }
 
-    if (!isStaff(account) && !['dashboard', 'websites.index', 'websites.edit', 'contents.index', 'contents.create', 'contents.edit', 'tags.index', 'profile', 'settings'].includes(to.name)) {
+    if (!isStaff(account) && !['dashboard', 'websites.index', 'websites.edit', 'contents.index', 'contents.create', 'contents.edit', 'categories.index', 'categories.create', 'categories.edit', 'tags.index', 'profile', 'settings'].includes(to.name)) {
         return { name: 'websites.index' };
     }
 
